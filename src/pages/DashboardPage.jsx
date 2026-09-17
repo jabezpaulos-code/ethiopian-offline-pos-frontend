@@ -1,46 +1,49 @@
 import { useAuth } from "../contexts/AuthContext";
 
 export default function DashboardPage() {
-    const { user, logout } = useAuth();
+    const { user } = useAuth();
+
+    const stats = [
+        { label: "Total Sales Today", value: "ETB 0.00", color: "text-emerald-600 dark:text-emerald-400" },
+        { label: "Products", value: "0", color: "text-blue-600 dark:text-blue-400" },
+        { label: "Low Stock Items", value: "0", color: "text-amber-600 dark:text-amber-400" },
+        { label: "Customers", value: "0", color: "text-purple-600 dark:text-purple-400" },
+    ];
 
     return (
-        <div className="min-h-screen bg-slate-900 text-white p-8">
-            <div className="max-w-3xl mx-auto">
-                <div className="flex items-center justify-between mb-8">
-                    <div>
-                        <h1 className="text-3xl font-bold">Dashboard</h1>
-                        <p className="text-slate-400 mt-1">
-                            Welcome, {user?.fullName || user?.username}
-                        </p>
-                    </div>
-                    <button
-                        onClick={logout}
-                        className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg text-sm font-medium"
+        <div className="space-y-6">
+            <div>
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+                    Welcome back, {user?.fullName || user?.username}
+                </h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Here's an overview of your business today.
+                </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {stats.map((s) => (
+                    <div
+                        key={s.label}
+                        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5"
                     >
-                        Logout
-                    </button>
-                </div>
-
-                <div className="bg-slate-800 rounded-2xl p-6">
-                    <h2 className="text-lg font-semibold mb-4">Your session</h2>
-                    <div className="space-y-2 text-sm">
-                        <div>
-                            <span className="text-slate-400">Username:</span>{" "}
-                            <span className="font-mono">{user?.username}</span>
+                        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                            {s.label}
                         </div>
-                        <div>
-                            <span className="text-slate-400">Role:</span>{" "}
-                            <span className="font-mono">{user?.role}</span>
-                        </div>
-                        <div>
-                            <span className="text-slate-400">Full name:</span>{" "}
-                            <span className="font-mono">{user?.fullName}</span>
+                        <div className={`text-2xl font-bold mt-2 ${s.color}`}>
+                            {s.value}
                         </div>
                     </div>
-                </div>
+                ))}
+            </div>
 
-                <p className="text-slate-500 text-sm mt-6 text-center">
-                    This is a temporary dashboard. We'll build the real one later.
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
+                <h3 className="font-semibold text-slate-900 dark:text-white mb-2">
+                    Getting started
+                </h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                    Statistic cards will show real data once the Reports API is built.
+                    For now, this is a placeholder dashboard.
                 </p>
             </div>
         </div>

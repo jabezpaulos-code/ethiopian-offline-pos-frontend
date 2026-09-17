@@ -1,32 +1,47 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { ThemeProvider } from "./contexts/ThemeContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AppLayout from "./layouts/AppLayout";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
+import SettingsPage from "./pages/SettingsPage";
+import ComingSoonPage from "./pages/ComingSoonPage";
 
 export default function App() {
     return (
-        <BrowserRouter>
-            <AuthProvider>
-                <Routes>
-                    <Route path="/login" element={<LoginPage />} />
+        <ThemeProvider>
+            <BrowserRouter>
+                <AuthProvider>
+                    <Routes>
+                        <Route path="/login" element={<LoginPage />} />
 
-                    <Route
-                        path="/dashboard"
-                        element={
-                            <ProtectedRoute>
-                                <DashboardPage />
-                            </ProtectedRoute>
-                        }
-                    />
+                        <Route
+                            element={
+                                <ProtectedRoute>
+                                    <AppLayout />
+                                </ProtectedRoute>
+                            }
+                        >
+                            <Route path="/dashboard" element={<DashboardPage />} />
+                            <Route path="/settings" element={<SettingsPage />} />
+                            <Route path="/products" element={<ComingSoonPage title="Products" />} />
+                            <Route path="/categories" element={<ComingSoonPage title="Categories" />} />
+                            <Route path="/units" element={<ComingSoonPage title="Units" />} />
+                            <Route path="/users" element={<ComingSoonPage title="Users" />} />
+                            <Route path="/sales" element={<ComingSoonPage title="Sales" />} />
+                            <Route path="/purchases" element={<ComingSoonPage title="Purchases" />} />
+                            <Route path="/inventory" element={<ComingSoonPage title="Inventory" />} />
+                            <Route path="/customers" element={<ComingSoonPage title="Customers" />} />
+                            <Route path="/suppliers" element={<ComingSoonPage title="Suppliers" />} />
+                            <Route path="/reports" element={<ComingSoonPage title="Reports" />} />
+                        </Route>
 
-                    {/* Default: go to dashboard, which will bounce to /login if not authed */}
-                    <Route path="/" element={<Navigate to="/dashboard" replace />} />
-
-                    {/* Fallback: unknown URL goes to dashboard */}
-                    <Route path="*" element={<Navigate to="/dashboard" replace />} />
-                </Routes>
-            </AuthProvider>
-        </BrowserRouter>
+                        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+                    </Routes>
+                </AuthProvider>
+            </BrowserRouter>
+        </ThemeProvider>
     );
 }
