@@ -3,7 +3,6 @@ import { authService } from "../services/authService";
 
 const AuthContext = createContext(null);
 
-// Decode a JWT payload without a library (base64url decode)
 function decodeJwt(token) {
     try {
         const base64Url = token.split(".")[1];
@@ -22,6 +21,7 @@ function decodeJwt(token) {
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
+    const [permissions, setPermissions] = useState([]);
     const [loading, setLoading] = useState(true);
 
     // On mount, restore session from localStorage
@@ -35,6 +35,16 @@ export function AuthProvider({ children }) {
                     role: payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"],
                     fullName: payload.fullName,
                 });
+
+                // Restore permissions saved at login time
+                const rawPerms = localStorage.getItem("pos_permissions");
+                if (rawPerms) {
+                    try {
+                        setPermissions(JSON.parse(rawPerms));
+                    } catch {
+                        setPermissions([]);
+                    }
+                }
             }
         }
         setLoading(false);
@@ -42,32 +52,48 @@ export function AuthProvider({ children }) {
 
     async function login(username, password) {
         const data = await authService.login(username, password);
-        // Backend returns { token: "..." }
         const token = data.token || data.Token;
         if (!token) {
             throw new Error("No token returned from server.");
         }
+
         const payload = decodeJwt(token);
         const userInfo = {
             username: payload?.unique_name || payload?.name || username,
             role: payload?.["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"],
             fullName: payload?.fullName,
         };
+
+        const userPermissions = data.permissions || data.Permissions || [];
+
         authService.setSession(token, userInfo);
+        localStorage.setItem("pos_permissions", JSON.stringify(userPermissions));
+
         setUser(userInfo);
+        setPermissions(userPermissions);
+
         return userInfo;
     }
 
     function logout() {
         authService.logout();
+        localStorage.removeItem("pos_permissions");
         setUser(null);
+        setPermissions([]);
+    }
+
+    function hasPermission(permission) {
+        if (!permission) return true;
+        return permissions.includes(permission);
     }
 
     const value = {
         user,
+        permissions,
         loading,
         login,
         logout,
+        hasPermission,
         isAuthenticated: !!user,
     };
 

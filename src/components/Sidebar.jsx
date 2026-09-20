@@ -24,17 +24,17 @@ const sections = [
     {
         title: "Catalog",
         items: [
-            { to: "/products", label: "Products", icon: Package },
-            { to: "/categories", label: "Categories", icon: Tags },
-            { to: "/units", label: "Units", icon: Ruler },
+            { to: "/products", label: "Products", icon: Package, permission: "Products.View" },
+            { to: "/categories", label: "Categories", icon: Tags, permission: "Products.View" },
+            { to: "/units", label: "Units", icon: Ruler, permission: "Products.View" },
         ],
     },
     {
         title: "Operations",
         items: [
-            { to: "/sales", label: "Sales", icon: ShoppingCart, soon: true },
-            { to: "/purchases", label: "Purchases", icon: Truck, soon: true },
-            { to: "/inventory", label: "Inventory", icon: Boxes, soon: true },
+            { to: "/sales", label: "Sales", icon: ShoppingCart, permission: "Sales.View", soon: true },
+            { to: "/purchases", label: "Purchases", icon: Truck, permission: "Purchases.View", soon: true },
+            { to: "/inventory", label: "Inventory", icon: Boxes, permission: "Inventory.View", soon: true },
         ],
     },
     {
@@ -47,16 +47,16 @@ const sections = [
     {
         title: "Admin",
         items: [
-            { to: "/users", label: "Users", icon: Users },
-            { to: "/reports", label: "Reports", icon: BarChart3, soon: true },
-            { to: "/backup", label: "Backup", icon: Database },
-            { to: "/settings", label: "Settings", icon: Settings },
+            { to: "/users", label: "Users", icon: Users, permission: "Users.View" },
+            { to: "/reports", label: "Reports", icon: BarChart3, permission: "Reports.View", soon: true },
+            { to: "/backup", label: "Backup", icon: Database, permission: "Backup.View" },
+            { to: "/settings", label: "Settings", icon: Settings, permission: "Settings.View" },
         ],
     },
 ];
 
 export default function Sidebar() {
-    const { user } = useAuth();
+    const { user, hasPermission } = useAuth();
 
     return (
         <aside className="w-64 shrink-0 h-screen sticky top-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col">
@@ -79,46 +79,56 @@ export default function Sidebar() {
 
             {/* Nav */}
             <nav className="flex-1 overflow-y-auto px-2 py-3">
-                {sections.map((section) => (
-                    <div key={section.title} className="mb-4">
-                        <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                            {section.title}
+                {sections.map((section) => {
+                    // Only show items the user has permission for
+                    const visibleItems = section.items.filter(
+                        (item) => !item.permission || hasPermission(item.permission)
+                    );
+
+                    // Hide the whole section if nothing is visible
+                    if (visibleItems.length === 0) return null;
+
+                    return (
+                        <div key={section.title} className="mb-4">
+                            <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                {section.title}
+                            </div>
+                            <ul className="space-y-0.5 mt-1">
+                                {visibleItems.map((item) => {
+                                    const Icon = item.icon;
+                                    return (
+                                        <li key={item.to}>
+                                            <NavLink
+                                                to={item.soon ? "#" : item.to}
+                                                onClick={(e) => {
+                                                    if (item.soon) e.preventDefault();
+                                                }}
+                                                className={({ isActive }) =>
+                                                    [
+                                                        "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition",
+                                                        item.soon
+                                                            ? "cursor-not-allowed text-slate-400 dark:text-slate-600"
+                                                            : isActive
+                                                            ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium"
+                                                            : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800",
+                                                    ].join(" ")
+                                                }
+                                            >
+                                                <Icon size={16} />
+                                                <span className="flex-1">{item.label}</span>
+                                                {item.soon && (
+                                                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                                                        soon
+                                                    </span>
+                                                )}
+                                            </NavLink>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
                         </div>
-                        <ul className="space-y-0.5 mt-1">
-                            {section.items.map((item) => {
-                                const Icon = item.icon;
-                                return (
-                                    <li key={item.to}>
-                                        <NavLink
-                                            to={item.soon ? "#" : item.to}
-                                            onClick={(e) => {
-                                                if (item.soon) e.preventDefault();
-                                            }}
-                                            className={({ isActive }) =>
-                                                [
-                                                    "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition",
-                                                    item.soon
-                                                        ? "cursor-not-allowed text-slate-400 dark:text-slate-600"
-                                                        : isActive
-                                                        ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium"
-                                                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800",
-                                                ].join(" ")
-                                            }
-                                        >
-                                            <Icon size={16} />
-                                            <span className="flex-1">{item.label}</span>
-                                            {item.soon && (
-                                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-                                                    soon
-                                                </span>
-                                            )}
-                                        </NavLink>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                ))}
+                    );
+                })}
             </nav>
 
             {/* User footer */}
