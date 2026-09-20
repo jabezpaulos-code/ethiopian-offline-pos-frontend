@@ -6,6 +6,7 @@ import AppLayout from "./layouts/AppLayout";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
 import SettingsPage from "./pages/SettingsPage";
+import BackupPage from "./pages/BackupPage";
 import ComingSoonPage from "./pages/ComingSoonPage";
 
 export default function App() {
@@ -25,6 +26,7 @@ export default function App() {
                         >
                             <Route path="/dashboard" element={<DashboardPage />} />
                             <Route path="/settings" element={<SettingsPage />} />
+                            <Route path="/backup" element={<BackupPage />} />
                             <Route path="/products" element={<ComingSoonPage title="Products" />} />
                             <Route path="/categories" element={<ComingSoonPage title="Categories" />} />
                             <Route path="/units" element={<ComingSoonPage title="Units" />} />

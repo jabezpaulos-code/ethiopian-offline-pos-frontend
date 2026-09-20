@@ -8,13 +8,15 @@ const pageTitles = {
     "/categories": "Categories",
     "/units": "Units",
     "/users": "Users",
-    "/settings": "Settings",
+    "/settings": "Settings",   
+    "/backup": "Backup & Restore",
     "/sales": "Sales",
     "/purchases": "Purchases",
     "/inventory": "Inventory",
     "/customers": "Customers",
     "/suppliers": "Suppliers",
     "/reports": "Reports",
+    
 };
 
 export default function AppLayout() {

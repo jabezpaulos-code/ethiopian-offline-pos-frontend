@@ -10,6 +10,7 @@ import {
     Truck,
     BarChart3,
     Boxes,
+    Database,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -48,6 +49,7 @@ const sections = [
         items: [
             { to: "/users", label: "Users", icon: Users },
             { to: "/reports", label: "Reports", icon: BarChart3, soon: true },
+            { to: "/backup", label: "Backup", icon: Database },
             { to: "/settings", label: "Settings", icon: Settings },
         ],
     },
