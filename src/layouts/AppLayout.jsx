@@ -16,6 +16,7 @@ const pageTitles = {
     "/customers": "Customers",
     "/suppliers": "Suppliers",
     "/reports": "Reports",
+    "/brands": "Brands",
     
 };
 

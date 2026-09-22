@@ -7,8 +7,10 @@ import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
 import SettingsPage from "./pages/SettingsPage";
 import BackupPage from "./pages/BackupPage";
+import CategoriesPage from "./pages/CategoriesPage";
 import ComingSoonPage from "./pages/ComingSoonPage";
-
+import UnitsPage from "./pages/UnitsPage";
+import BrandsPage from "./pages/BrandsPage";
 export default function App() {
     return (
         <ThemeProvider>
@@ -28,8 +30,9 @@ export default function App() {
                             <Route path="/settings" element={<SettingsPage />} />
                             <Route path="/backup" element={<BackupPage />} />
                             <Route path="/products" element={<ComingSoonPage title="Products" />} />
-                            <Route path="/categories" element={<ComingSoonPage title="Categories" />} />
-                            <Route path="/units" element={<ComingSoonPage title="Units" />} />
+                            <Route path="/categories" element={<CategoriesPage />} />
+                            <Route path="/units" element={<UnitsPage />} />
+                            <Route path="/brands" element={<BrandsPage />} />
                             <Route path="/users" element={<ComingSoonPage title="Users" />} />
                             <Route path="/sales" element={<ComingSoonPage title="Sales" />} />
                             <Route path="/purchases" element={<ComingSoonPage title="Purchases" />} />

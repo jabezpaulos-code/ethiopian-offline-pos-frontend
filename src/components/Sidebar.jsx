@@ -11,6 +11,7 @@ import {
     BarChart3,
     Boxes,
     Database,
+    Award,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -27,6 +28,7 @@ const sections = [
             { to: "/products", label: "Products", icon: Package, permission: "Products.View" },
             { to: "/categories", label: "Categories", icon: Tags, permission: "Products.View" },
             { to: "/units", label: "Units", icon: Ruler, permission: "Products.View" },
+            { to: "/brands", label: "Brands", icon: Award, permission: "Products.View" },
         ],
     },
     {
