@@ -32,11 +32,12 @@ const sections = [
         ],
     },
     {
+    
         title: "Operations",
         items: [
             { to: "/sales", label: "Sales", icon: ShoppingCart, permission: "Sales.View", soon: true },
             { to: "/purchases", label: "Purchases", icon: Truck, permission: "Purchases.View", soon: true },
-            { to: "/inventory", label: "Inventory", icon: Boxes, permission: "Inventory.View", soon: true },
+            { to: "/inventory", label: "Inventory", icon: Boxes, permission: "Inventory.View" },
         ],
     },
     {

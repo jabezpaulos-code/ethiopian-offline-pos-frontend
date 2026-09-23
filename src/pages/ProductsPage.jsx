@@ -7,6 +7,7 @@ import { productsService } from "../services/productsService";
 import { categoriesService } from "../services/categoriesService";
 import { unitsService } from "../services/unitsService";
 import { brandsService } from "../services/brandsService";
+import { inventoryService } from "../services/inventoryService";
 import ConfirmDialog from "../components/ConfirmDialog";
 import BarcodeDisplay from "../components/BarcodeDisplay";
 import BarcodeScanner from "../components/BarcodeScanner";
@@ -28,12 +29,9 @@ function fmtCurrency(value, symbol = "Br") {
     return `${symbol} ${Number(value).toFixed(2)}`;
 }
 
-// Generate a random 12-digit number (CODE128-friendly)
 function generateBarcode() {
     let s = "";
-    for (let i = 0; i < 12; i++) {
-        s += Math.floor(Math.random() * 10).toString();
-    }
+    for (let i = 0; i < 12; i++) s += Math.floor(Math.random() * 10).toString();
     return s;
 }
 
@@ -42,6 +40,7 @@ export default function ProductsPage() {
     const [categories, setCategories] = useState([]);
     const [units, setUnits] = useState([]);
     const [brands, setBrands] = useState([]);
+    const [inventoryMap, setInventoryMap] = useState({});
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -61,7 +60,6 @@ export default function ProductsPage() {
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
 
-    // Scanner state — one for the modal, one for the filter bar
     const [scannerModalOpen, setScannerModalOpen] = useState(false);
     const [scannerFilterOpen, setScannerFilterOpen] = useState(false);
 
@@ -69,16 +67,21 @@ export default function ProductsPage() {
         setLoading(true);
         setError("");
         try {
-            const [products, cats, us, brs] = await Promise.all([
+            const [products, cats, us, brs, inv] = await Promise.all([
                 productsService.getAll(),
                 categoriesService.getAll(),
                 unitsService.getAll(),
                 brandsService.getAll(),
+                inventoryService.getAll(),
             ]);
             setItems(products);
             setCategories(cats);
             setUnits(us);
             setBrands(brs);
+
+            const map = {};
+            for (const row of inv) map[row.productId] = row;
+            setInventoryMap(map);
         } catch (err) {
             setError(err?.response?.data?.message || "Could not load products.");
         } finally {
@@ -179,12 +182,10 @@ export default function ProductsPage() {
         setTimeout(() => setSuccess(""), 3000);
     }
 
-    // When we scan from the modal — put the value in the barcode field
     function handleScannerFromModal(code) {
         setForm((f) => ({ ...f, barcode: code }));
     }
 
-    // When we scan from the filter bar — set the search to the scanned code
     function handleScannerFromFilter(code) {
         setSearch(code);
         flash(`Scanned: ${code}`);
@@ -267,7 +268,7 @@ export default function ProductsPage() {
                 <select
                     value={filterCategory}
                     onChange={(e) => setFilterCategory(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
+                    className={selectCls}
                 >
                     <option value="">All categories</option>
                     {categories.map((c) => (
@@ -278,7 +279,7 @@ export default function ProductsPage() {
                 <select
                     value={filterBrand}
                     onChange={(e) => setFilterBrand(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
+                    className={selectCls}
                 >
                     <option value="">All brands</option>
                     <option value="none">No brand</option>
@@ -290,7 +291,7 @@ export default function ProductsPage() {
                 <select
                     value={filterStatus}
                     onChange={(e) => setFilterStatus(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
+                    className={selectCls}
                 >
                     <option value="">All status</option>
                     <option value="active">Active</option>
@@ -335,6 +336,7 @@ export default function ProductsPage() {
                                     <th className="text-left px-4 py-3 font-medium">SKU</th>
                                     <th className="text-left px-4 py-3 font-medium">Category</th>
                                     <th className="text-left px-4 py-3 font-medium">Brand</th>
+                                    <th className="text-center px-4 py-3 font-medium">Stock</th>
                                     <th className="text-right px-4 py-3 font-medium">Buy</th>
                                     <th className="text-right px-4 py-3 font-medium">Sell</th>
                                     <th className="text-center px-4 py-3 font-medium">Status</th>
@@ -362,6 +364,15 @@ export default function ProductsPage() {
                                         </td>
                                         <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
                                             {p.brand || "—"}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <StockCell
+                                                qty={inventoryMap[p.id]?.quantityOnHand}
+                                                unitSymbol={p.unitSymbol}
+                                                stockStatus={inventoryMap[p.id]?.stockStatus}
+                                                expiryStatus={inventoryMap[p.id]?.expiryStatus}
+                                                nearestExpiry={inventoryMap[p.id]?.nearestExpiry}
+                                            />
                                         </td>
                                         <td className="px-4 py-3 text-right text-slate-600 dark:text-slate-400">
                                             {fmtCurrency(p.purchasePrice)}
@@ -450,7 +461,6 @@ export default function ProductsPage() {
                                 />
                             </label>
 
-                            {/* Barcode with generate / scan / preview */}
                             <div>
                                 <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                                     Barcode
@@ -480,7 +490,6 @@ export default function ProductsPage() {
                                         <Camera size={14} /> Scan
                                     </button>
                                 </div>
-
                                 {form.barcode && (
                                     <div className="mt-3 flex justify-center bg-slate-50 dark:bg-slate-800 rounded-lg py-3 px-4">
                                         <BarcodeDisplay value={form.barcode} />
@@ -626,14 +635,12 @@ export default function ProductsPage() {
                 onConfirm={confirmDelete}
             />
 
-            {/* Scanner inside the product modal */}
             <BarcodeScanner
                 open={scannerModalOpen}
                 onDetected={handleScannerFromModal}
                 onClose={() => setScannerModalOpen(false)}
             />
 
-            {/* Scanner in the filter bar */}
             <BarcodeScanner
                 open={scannerFilterOpen}
                 onDetected={handleScannerFromFilter}
@@ -645,3 +652,46 @@ export default function ProductsPage() {
 
 const inputCls =
     "w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm";
+
+const selectCls =
+    "px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm";
+
+function StockCell({ qty, unitSymbol, stockStatus, expiryStatus, nearestExpiry }) {
+    const stockColors = {
+        ok: "text-slate-900 dark:text-white",
+        low: "text-amber-600 dark:text-amber-400 font-semibold",
+        out: "text-red-600 dark:text-red-400 font-semibold",
+    };
+    const dotColors = {
+        none: "bg-slate-300 dark:bg-slate-600",
+        ok: "bg-emerald-500",
+        warning: "bg-amber-500",
+        critical: "bg-orange-500",
+        expired: "bg-red-500",
+    };
+
+    if (qty == null) {
+        return <span className="text-xs text-slate-400">—</span>;
+    }
+
+    const num = Number(qty);
+    const display = Number.isInteger(num)
+        ? String(num)
+        : num.toFixed(3).replace(/\.?0+$/, "");
+
+    return (
+        <div className="flex items-center gap-2">
+            <span className={`w-2 h-2 rounded-full shrink-0 ${dotColors[expiryStatus] || dotColors.none}`} />
+            <div>
+                <div className={`text-sm ${stockColors[stockStatus] || stockColors.ok}`}>
+                    {display} <span className="text-slate-500 dark:text-slate-400 text-xs">{unitSymbol}</span>
+                </div>
+                {nearestExpiry && (
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        exp {new Date(nearestExpiry).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
