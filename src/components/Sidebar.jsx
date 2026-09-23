@@ -39,13 +39,13 @@ const sections = [
             { to: "/inventory", label: "Inventory", icon: Boxes, permission: "Inventory.View", soon: true },
         ],
     },
-        {
+    {
         title: "People",
         items: [
-            { to: "/customers", label: "Customers", icon: Users, soon: true },
+            { to: "/customers", label: "Customers", icon: Users, permission: "Customers.View" },
             { to: "/suppliers", label: "Suppliers", icon: Truck, permission: "Suppliers.View" },
         ],
-    },
+    },,
     {
         title: "Admin",
         items: [
