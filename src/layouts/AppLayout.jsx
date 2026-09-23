@@ -18,6 +18,7 @@ const pageTitles = {
     "/reports": "Reports",
     "/brands": "Brands",
     
+    
 };
 
 export default function AppLayout() {

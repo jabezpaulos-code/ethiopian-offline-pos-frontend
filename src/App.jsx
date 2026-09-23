@@ -12,6 +12,7 @@ import ComingSoonPage from "./pages/ComingSoonPage";
 import UnitsPage from "./pages/UnitsPage";
 import BrandsPage from "./pages/BrandsPage";
 import ProductsPage from "./pages/ProductsPage";
+import SuppliersPage from "./pages/SuppliersPage";
 export default function App() {
     return (
         <ThemeProvider>
@@ -39,7 +40,7 @@ export default function App() {
                             <Route path="/purchases" element={<ComingSoonPage title="Purchases" />} />
                             <Route path="/inventory" element={<ComingSoonPage title="Inventory" />} />
                             <Route path="/customers" element={<ComingSoonPage title="Customers" />} />
-                            <Route path="/suppliers" element={<ComingSoonPage title="Suppliers" />} />
+                           <Route path="/suppliers" element={<SuppliersPage />} />
                             <Route path="/reports" element={<ComingSoonPage title="Reports" />} />
                         </Route>
 
