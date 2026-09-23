@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import {
     Plus, Pencil, Trash2, Loader2, AlertCircle, CheckCircle2,
-    Package, X, Search, Filter,
+    Package, X, Search, ScanLine, RefreshCw, Camera,
 } from "lucide-react";
 import { productsService } from "../services/productsService";
 import { categoriesService } from "../services/categoriesService";
 import { unitsService } from "../services/unitsService";
 import { brandsService } from "../services/brandsService";
 import ConfirmDialog from "../components/ConfirmDialog";
+import BarcodeDisplay from "../components/BarcodeDisplay";
+import BarcodeScanner from "../components/BarcodeScanner";
 
 const emptyForm = {
     name: "",
@@ -24,6 +26,15 @@ const emptyForm = {
 function fmtCurrency(value, symbol = "Br") {
     if (value == null) return "—";
     return `${symbol} ${Number(value).toFixed(2)}`;
+}
+
+// Generate a random 12-digit number (CODE128-friendly)
+function generateBarcode() {
+    let s = "";
+    for (let i = 0; i < 12; i++) {
+        s += Math.floor(Math.random() * 10).toString();
+    }
+    return s;
 }
 
 export default function ProductsPage() {
@@ -49,6 +60,10 @@ export default function ProductsPage() {
 
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
+
+    // Scanner state — one for the modal, one for the filter bar
+    const [scannerModalOpen, setScannerModalOpen] = useState(false);
+    const [scannerFilterOpen, setScannerFilterOpen] = useState(false);
 
     async function loadAll() {
         setLoading(true);
@@ -164,6 +179,17 @@ export default function ProductsPage() {
         setTimeout(() => setSuccess(""), 3000);
     }
 
+    // When we scan from the modal — put the value in the barcode field
+    function handleScannerFromModal(code) {
+        setForm((f) => ({ ...f, barcode: code }));
+    }
+
+    // When we scan from the filter bar — set the search to the scanned code
+    function handleScannerFromFilter(code) {
+        setSearch(code);
+        flash(`Scanned: ${code}`);
+    }
+
     const filtered = useMemo(() => {
         const q = search.toLowerCase().trim();
         return items.filter((p) => {
@@ -228,6 +254,15 @@ export default function ProductsPage() {
                         className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
                     />
                 </div>
+
+                <button
+                    type="button"
+                    onClick={() => setScannerFilterOpen(true)}
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm transition"
+                    title="Scan a barcode to find a product"
+                >
+                    <ScanLine size={16} /> Scan to find
+                </button>
 
                 <select
                     value={filterCategory}
@@ -402,31 +437,55 @@ export default function ProductsPage() {
                                 />
                             </label>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <label className="block">
-                                    <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                        SKU
-                                    </span>
-                                    <input
-                                        type="text"
-                                        value={form.sku}
-                                        onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                                        className={inputCls + " font-mono"}
-                                        placeholder="e.g. CC-500"
-                                    />
-                                </label>
-                                <label className="block">
-                                    <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                        Barcode
-                                    </span>
+                            <label className="block">
+                                <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                                    SKU
+                                </span>
+                                <input
+                                    type="text"
+                                    value={form.sku}
+                                    onChange={(e) => setForm({ ...form, sku: e.target.value })}
+                                    className={inputCls + " font-mono"}
+                                    placeholder="e.g. CC-500"
+                                />
+                            </label>
+
+                            {/* Barcode with generate / scan / preview */}
+                            <div>
+                                <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                                    Barcode
+                                </span>
+                                <div className="flex gap-2">
                                     <input
                                         type="text"
                                         value={form.barcode}
                                         onChange={(e) => setForm({ ...form, barcode: e.target.value })}
-                                        className={inputCls + " font-mono"}
+                                        className={inputCls + " font-mono flex-1"}
                                         placeholder="e.g. 1000000000001"
                                     />
-                                </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => setForm({ ...form, barcode: generateBarcode() })}
+                                        title="Generate random barcode"
+                                        className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1 text-sm"
+                                    >
+                                        <RefreshCw size={14} /> Generate
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setScannerModalOpen(true)}
+                                        title="Scan with camera"
+                                        className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1 text-sm"
+                                    >
+                                        <Camera size={14} /> Scan
+                                    </button>
+                                </div>
+
+                                {form.barcode && (
+                                    <div className="mt-3 flex justify-center bg-slate-50 dark:bg-slate-800 rounded-lg py-3 px-4">
+                                        <BarcodeDisplay value={form.barcode} />
+                                    </div>
+                                )}
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -565,6 +624,20 @@ export default function ProductsPage() {
                 loading={deleting}
                 onCancel={() => setDeleteTarget(null)}
                 onConfirm={confirmDelete}
+            />
+
+            {/* Scanner inside the product modal */}
+            <BarcodeScanner
+                open={scannerModalOpen}
+                onDetected={handleScannerFromModal}
+                onClose={() => setScannerModalOpen(false)}
+            />
+
+            {/* Scanner in the filter bar */}
+            <BarcodeScanner
+                open={scannerFilterOpen}
+                onDetected={handleScannerFromFilter}
+                onClose={() => setScannerFilterOpen(false)}
             />
         </div>
     );
