@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
@@ -7,8 +8,9 @@ const pageTitles = {
     "/products": "Products",
     "/categories": "Categories",
     "/units": "Units",
+    "/brands": "Brands",
     "/users": "Users",
-    "/settings": "Settings",   
+    "/settings": "Settings",
     "/backup": "Backup & Restore",
     "/sales": "Sales",
     "/purchases": "Purchases",
@@ -16,21 +18,31 @@ const pageTitles = {
     "/customers": "Customers",
     "/suppliers": "Suppliers",
     "/reports": "Reports",
-    "/brands": "Brands",
-    
-    
 };
 
 export default function AppLayout() {
     const { pathname } = useLocation();
     const title = pageTitles[pathname] || "POS System";
 
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+
+    // Close mobile sidebar whenever the route changes
+    useEffect(() => {
+        setSidebarOpen(false);
+    }, [pathname]);
+
     return (
         <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950">
-            <Sidebar />
+            <Sidebar
+                mobileOpen={sidebarOpen}
+                onClose={() => setSidebarOpen(false)}
+            />
             <div className="flex-1 flex flex-col min-w-0">
-                <Header title={title} />
-                <main className="flex-1 p-6 overflow-x-hidden">
+                <Header
+                    title={title}
+                    onMenuClick={() => setSidebarOpen(true)}
+                />
+                <main className="flex-1 p-3 sm:p-6 overflow-x-hidden">
                     <Outlet />
                 </main>
             </div>
