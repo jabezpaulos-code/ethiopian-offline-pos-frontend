@@ -8,6 +8,7 @@ import { productsService } from "../services/productsService";
 import { inventoryService } from "../services/inventoryService";
 import { settingsService } from "../services/settingsService";
 import BarcodeScanner from "../components/BarcodeScanner";
+import CheckoutModal from "../components/CheckoutModal";
 
 const expiryDot = {
     none: "bg-slate-300 dark:bg-slate-600",
@@ -43,6 +44,7 @@ export default function SalesPage() {
 
     const [scannerOpen, setScannerOpen] = useState(false);
     const [toast, setToast] = useState("");
+    const [checkoutOpen, setCheckoutOpen] = useState(false);
 
     // Cart drawer for mobile
     const [cartOpen, setCartOpen] = useState(false);
@@ -186,7 +188,16 @@ export default function SalesPage() {
         addToCart(match);
         flash(`Added: ${match.name}`);
     }
-
+    function handleCheckoutSuccess(sale) {
+        flash(`Sale ${sale.saleNumber} completed.`);
+        clearCart();
+        // Reload inventory so stock levels are fresh
+        inventoryService.getAll().then((inv) => {
+            const map = {};
+            for (const row of inv) map[row.productId] = row;
+            setInventoryMap(map);
+        }).catch(() => {});
+    }
     /* ===== Render ===== */
 
     return (
@@ -307,6 +318,7 @@ export default function SalesPage() {
                     removeLine={removeLine}
                     clearCart={clearCart}
                     settings={settings}
+                    onCheckout={() => setCheckoutOpen(true)}
                 />
             </div>
 
@@ -386,6 +398,15 @@ export default function SalesPage() {
                 onDetected={handleScanned}
                 onClose={() => setScannerOpen(false)}
             />
+
+            <CheckoutModal
+                open={checkoutOpen}
+                cart={cart}
+                totals={totals}
+                discount={Number(discount) || 0}
+                onClose={() => setCheckoutOpen(false)}
+                onSuccess={handleCheckoutSuccess}
+            />
         </div>
     );
 }
@@ -401,6 +422,7 @@ function CartPanel({
     removeLine,
     clearCart,
     settings,
+    onCheckout,
 }) {
     return (
         <>
@@ -529,11 +551,11 @@ function CartPanel({
                 <div className="grid grid-cols-2 gap-2 mt-4">
                     <button
                         type="button"
-                        onClick={clearCart}
+                        onClick={onCheckout}
                         disabled={cart.length === 0}
-                        className="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                        <Trash2 size={14} /> Clear
+                        <Receipt size={14} /> Checkout
                     </button>
                     <button
                         type="button"
