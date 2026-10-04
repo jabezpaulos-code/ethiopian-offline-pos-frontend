@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
     X, Loader2, AlertCircle, CheckCircle2, Banknote,
-    CreditCard, Smartphone, Wallet, Printer,
+    CreditCard, Smartphone, Wallet, Printer, Delete,
 } from "lucide-react";
 import { customersService } from "../services/customersService";
 import { salesService } from "../services/salesService";
@@ -10,8 +10,10 @@ const PAYMENT_METHODS = [
     { value: "Cash", label: "Cash", icon: Banknote },
     { value: "Card", label: "Card", icon: CreditCard },
     { value: "Mobile", label: "Mobile", icon: Smartphone },
-    { value: "Credit", label: "Credit (unpaid)", icon: Wallet },
+    { value: "Credit", label: "Credit", icon: Wallet },
 ];
+
+const QUICK_CASH = [50, 100, 200, 500, 1000];
 
 function fmt(n) {
     return Number(n || 0).toFixed(2);
@@ -27,7 +29,9 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
 
     const [error, setError] = useState("");
     const [submitting, setSubmitting] = useState(false);
-    const [completed, setCompleted] = useState(null); // holds the created sale
+    const [completed, setCompleted] = useState(null);
+
+    const amountRef = useRef(null);
 
     useEffect(() => {
         if (!open) return;
@@ -43,27 +47,62 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
             .catch(() => {});
     }, [open]);
 
-    // Auto-fill amountPaid when switching to non-credit methods
+    // Auto-fill exact total whenever method changes (except Credit)
     useEffect(() => {
         if (method === "Credit") {
             setAmountPaid("0");
-        } else if (amountPaid === "" || Number(amountPaid) < totals.total) {
+        } else {
             setAmountPaid(fmt(totals.total));
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [method]);
+
+    // Refocus amount field when method changes
+    useEffect(() => {
+        if (open && method !== "Credit" && amountRef.current) {
+            amountRef.current.focus();
+            amountRef.current.select();
+        }
+    }, [open, method]);
 
     const change = useMemo(() => {
         const paid = Number(amountPaid) || 0;
         return paid - Number(totals.total);
     }, [amountPaid, totals.total]);
 
+    const isCredit = method === "Credit";
+    const canSubmit =
+        !submitting &&
+        cart.length > 0 &&
+        (isCredit || Number(amountPaid) >= Number(totals.total));
+
+    /* ===== Amount helpers ===== */
+
+    function setExact() {
+        setAmountPaid(fmt(totals.total));
+    }
+
+    function addAmount(v) {
+        const current = Number(amountPaid) || 0;
+        setAmountPaid(fmt(current + v));
+    }
+
+    function clearAmount() {
+        setAmountPaid("");
+    }
+
+    function backspace() {
+        const s = String(amountPaid);
+        setAmountPaid(s.length <= 1 ? "" : s.slice(0, -1));
+    }
+
+    /* ===== Submit ===== */
+
     async function submit(e) {
         e.preventDefault();
         setError("");
 
         const paid = Number(amountPaid) || 0;
-        const isCredit = method === "Credit";
 
         if (!isCredit && paid < Number(totals.total)) {
             setError(`Amount paid must be at least Br ${fmt(totals.total)}.`);
@@ -109,7 +148,7 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[70] p-4 overflow-y-auto">
             <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-lg w-full my-8 border border-slate-200 dark:border-slate-800">
-                {/* === Header === */}
+                {/* Header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
                     <h3 className="font-semibold text-slate-900 dark:text-white">
                         {completed ? "Sale Complete" : "Checkout"}
@@ -124,7 +163,7 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                 </div>
 
                 {completed ? (
-                    /* ============ SUCCESS VIEW ============ */
+                    /* ============ SUCCESS ============ */
                     <div className="p-6">
                         <div className="text-center mb-6">
                             <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-3">
@@ -145,16 +184,22 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                             <div className="border-t border-slate-200 dark:border-slate-700 pt-2 mt-2">
                                 <Row label="Total" value={`Br ${fmt(completed.total)}`} bold />
                             </div>
-                            <Row label="Payment" value={completed.paymentStatus} />
-                            {Number(completed.discount) > 0 && (
-                                <Row label="Change" value={`Br ${fmt(Number(amountPaid) - Number(completed.total))}`} />
+                            <Row
+                                label="Payment"
+                                value={
+                                    completed.paymentStatus === "Credit"
+                                        ? "Credit (unpaid)"
+                                        : `${method} · Br ${fmt(amountPaid)}`
+                                }
+                            />
+                            {!isCredit && change > 0 && (
+                                <Row label="Change" value={`Br ${fmt(change)}`} />
                             )}
                         </div>
 
                         <div className="grid grid-cols-2 gap-2">
                             <button
                                 type="button"
-                                onClick={() => {/* print — later */}}
                                 disabled
                                 className="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium border border-slate-200 dark:border-slate-700 text-slate-400 cursor-not-allowed"
                                 title="Printing coming soon"
@@ -171,8 +216,22 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                         </div>
                     </div>
                 ) : (
-                    /* ============ FORM VIEW ============ */
+                    /* ============ FORM ============ */
                     <form onSubmit={submit} className="p-6 space-y-5">
+                        {/* Amount due — BIG banner */}
+                        <div className="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 text-center">
+                            <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                                Amount Due
+                            </div>
+                            <div className="text-4xl font-bold text-emerald-700 dark:text-emerald-300 font-mono mt-1">
+                                Br {fmt(totals.total)}
+                            </div>
+                            <div className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-1">
+                                Subtotal {fmt(totals.subTotal)} · Tax {fmt(totals.tax)}
+                                {totals.discount > 0 && ` · Disc ${fmt(totals.discount)}`}
+                            </div>
+                        </div>
+
                         {/* Customer */}
                         <label className="block">
                             <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -219,48 +278,80 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                             </div>
                         </div>
 
-                        {/* Total reminder */}
-                        <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4">
-                            <div className="flex justify-between text-sm text-slate-600 dark:text-slate-400">
-                                <span>Amount due</span>
-                                <span className="font-mono">Br {fmt(totals.total)}</span>
-                            </div>
-                        </div>
-
-                        {/* Amount paid */}
-                        {method !== "Credit" && (
+                        {/* Amount + quick buttons + change */}
+                        {!isCredit && (
                             <>
-                                <label className="block">
+                                <div>
                                     <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                                         Amount received
                                     </span>
                                     <input
+                                        ref={amountRef}
                                         type="number"
                                         step="0.01"
                                         min="0"
                                         value={amountPaid}
                                         onChange={(e) => setAmountPaid(e.target.value)}
                                         required
-                                        autoFocus
-                                        className={inputCls + " text-lg font-mono"}
+                                        className={inputCls + " text-2xl font-mono text-center py-3"}
                                     />
-                                </label>
+                                </div>
 
+                                {/* Quick cash buttons */}
+                                <div className="grid grid-cols-6 gap-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={setExact}
+                                        className="col-span-2 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition"
+                                    >
+                                        Exact
+                                    </button>
+                                    {QUICK_CASH.slice(0, 4).map((v) => (
+                                        <button
+                                            key={v}
+                                            type="button"
+                                            onClick={() => addAmount(v)}
+                                            className="py-2 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                                        >
+                                            +{v}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {/* Clear / backspace row */}
+                                <div className="grid grid-cols-2 gap-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={clearAmount}
+                                        className="py-2 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                                    >
+                                        Clear
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={backspace}
+                                        className="flex items-center justify-center gap-1 py-2 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                                    >
+                                        <Delete size={12} /> Back
+                                    </button>
+                                </div>
+
+                                {/* Change / owed */}
                                 {change >= 0 ? (
-                                    <div className="flex justify-between bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-lg px-4 py-3">
+                                    <div className="flex justify-between items-center bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-lg px-4 py-3">
                                         <span className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
                                             Change
                                         </span>
-                                        <span className="text-base font-bold text-emerald-700 dark:text-emerald-400 font-mono">
+                                        <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 font-mono">
                                             Br {fmt(change)}
                                         </span>
                                     </div>
                                 ) : (
-                                    <div className="flex justify-between bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-lg px-4 py-3">
+                                    <div className="flex justify-between items-center bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-lg px-4 py-3">
                                         <span className="text-sm font-medium text-red-800 dark:text-red-300">
                                             Still owed
                                         </span>
-                                        <span className="text-base font-bold text-red-700 dark:text-red-400 font-mono">
+                                        <span className="text-2xl font-bold text-red-700 dark:text-red-400 font-mono">
                                             Br {fmt(Math.abs(change))}
                                         </span>
                                     </div>
@@ -268,7 +359,7 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                             </>
                         )}
 
-                        {/* Reference (optional) */}
+                        {/* Reference for Card / Mobile */}
                         {(method === "Card" || method === "Mobile") && (
                             <label className="block">
                                 <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -278,7 +369,7 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                                     type="text"
                                     value={reference}
                                     onChange={(e) => setReference(e.target.value)}
-                                    placeholder="Transaction #, phone #..."
+                                    placeholder="Last 4 digits, transaction #, phone #..."
                                     className={inputCls + " font-mono"}
                                 />
                             </label>
@@ -302,8 +393,8 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                             </button>
                             <button
                                 type="submit"
-                                disabled={submitting || cart.length === 0}
-                                className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition disabled:opacity-60"
+                                disabled={!canSubmit}
+                                className="flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                                 {submitting && <Loader2 className="animate-spin" size={14} />}
                                 Complete Sale
