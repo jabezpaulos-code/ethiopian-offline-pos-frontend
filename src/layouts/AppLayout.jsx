@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
 
+
 const pageTitles = {
     "/dashboard": "Dashboard",
     "/products": "Products",
@@ -12,7 +13,8 @@ const pageTitles = {
     "/users": "Users",
     "/settings": "Settings",
     "/backup": "Backup & Restore",
-    "/sales": "Sales",
+    "/pos": "POS",
+    "/sales": "Sales History",
     "/purchases": "Purchases",
     "/inventory": "Inventory",
     "/customers": "Customers",
