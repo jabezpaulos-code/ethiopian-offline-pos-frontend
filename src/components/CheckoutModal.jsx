@@ -5,6 +5,8 @@ import {
 } from "lucide-react";
 import { customersService } from "../services/customersService";
 import { salesService } from "../services/salesService";
+import Receipt from "./Receipt";
+import { printHtml } from "../utils/printReceipt";
 
 const PAYMENT_METHODS = [
     { value: "Cash", label: "Cash", icon: Banknote },
@@ -19,7 +21,9 @@ function fmt(n) {
     return Number(n || 0).toFixed(2);
 }
 
-export default function CheckoutModal({ open, cart, totals, discount, onClose, onSuccess }) {
+export default function CheckoutModal({
+    open, cart, totals, discount, settings, onClose, onSuccess,
+}) {
     const [customers, setCustomers] = useState([]);
     const [customerId, setCustomerId] = useState("");
 
@@ -32,6 +36,7 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
     const [completed, setCompleted] = useState(null);
 
     const amountRef = useRef(null);
+    const hiddenReceiptRef = useRef(null);
 
     useEffect(() => {
         if (!open) return;
@@ -47,7 +52,6 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
             .catch(() => {});
     }, [open]);
 
-    // Auto-fill exact total whenever method changes (except Credit)
     useEffect(() => {
         if (method === "Credit") {
             setAmountPaid("0");
@@ -57,7 +61,6 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [method]);
 
-    // Refocus amount field when method changes
     useEffect(() => {
         if (open && method !== "Credit" && amountRef.current) {
             amountRef.current.focus();
@@ -76,8 +79,6 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
         cart.length > 0 &&
         (isCredit || Number(amountPaid) >= Number(totals.total));
 
-    /* ===== Amount helpers ===== */
-
     function setExact() {
         setAmountPaid(fmt(totals.total));
     }
@@ -95,8 +96,6 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
         const s = String(amountPaid);
         setAmountPaid(s.length <= 1 ? "" : s.slice(0, -1));
     }
-
-    /* ===== Submit ===== */
 
     async function submit(e) {
         e.preventDefault();
@@ -141,6 +140,12 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
     function handleDone() {
         onSuccess(completed);
         onClose();
+    }
+
+    function handlePrint() {
+        if (hiddenReceiptRef.current) {
+            printHtml(hiddenReceiptRef.current.innerHTML);
+        }
     }
 
     if (!open) return null;
@@ -200,9 +205,8 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                         <div className="grid grid-cols-2 gap-2">
                             <button
                                 type="button"
-                                disabled
-                                className="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium border border-slate-200 dark:border-slate-700 text-slate-400 cursor-not-allowed"
-                                title="Printing coming soon"
+                                onClick={handlePrint}
+                                className="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                             >
                                 <Printer size={14} /> Print
                             </button>
@@ -214,11 +218,22 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                                 Done
                             </button>
                         </div>
+
+                        <button
+                            type="button"
+                            onClick={() =>
+                                alert(
+                                    "Cash drawer requires direct printer connection (not available in browser mode)."
+                                )
+                            }
+                            className="mt-2 w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                        >
+                            <Banknote size={12} /> Open drawer
+                        </button>
                     </div>
                 ) : (
                     /* ============ FORM ============ */
                     <form onSubmit={submit} className="p-6 space-y-5">
-                        {/* Amount due — BIG banner */}
                         <div className="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 text-center">
                             <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                                 Amount Due
@@ -232,7 +247,6 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                             </div>
                         </div>
 
-                        {/* Customer */}
                         <label className="block">
                             <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                                 Customer
@@ -249,7 +263,6 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                             </select>
                         </label>
 
-                        {/* Payment method */}
                         <div>
                             <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
                                 Payment method
@@ -278,7 +291,6 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                             </div>
                         </div>
 
-                        {/* Amount + quick buttons + change */}
                         {!isCredit && (
                             <>
                                 <div>
@@ -297,7 +309,6 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                                     />
                                 </div>
 
-                                {/* Quick cash buttons */}
                                 <div className="grid grid-cols-6 gap-1.5">
                                     <button
                                         type="button"
@@ -318,7 +329,6 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                                     ))}
                                 </div>
 
-                                {/* Clear / backspace row */}
                                 <div className="grid grid-cols-2 gap-1.5">
                                     <button
                                         type="button"
@@ -336,7 +346,6 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                                     </button>
                                 </div>
 
-                                {/* Change / owed */}
                                 {change >= 0 ? (
                                     <div className="flex justify-between items-center bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-lg px-4 py-3">
                                         <span className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
@@ -359,7 +368,6 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                             </>
                         )}
 
-                        {/* Reference for Card / Mobile */}
                         {(method === "Card" || method === "Mobile") && (
                             <label className="block">
                                 <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -403,6 +411,27 @@ export default function CheckoutModal({ open, cart, totals, discount, onClose, o
                     </form>
                 )}
             </div>
+
+            {/* Hidden receipt for printing — never visible on screen */}
+            {completed && settings && (
+                <div
+                    style={{
+                        position: "fixed",
+                        left: "-99999px",
+                        top: 0,
+                        pointerEvents: "none",
+                    }}
+                    aria-hidden="true"
+                >
+                    <div ref={hiddenReceiptRef}>
+                        <Receipt
+                            sale={completed}
+                            settings={settings}
+                            paperWidth={settings.receiptPaperWidth || "80mm"}
+                        />
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

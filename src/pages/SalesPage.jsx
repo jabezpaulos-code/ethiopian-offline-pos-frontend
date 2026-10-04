@@ -404,6 +404,7 @@ export default function SalesPage() {
                 cart={cart}
                 totals={totals}
                 discount={Number(discount) || 0}
+                settings={settings}
                 onClose={() => setCheckoutOpen(false)}
                 onSuccess={handleCheckoutSuccess}
             />
