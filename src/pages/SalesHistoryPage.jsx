@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import {
     Loader2, AlertCircle, CheckCircle2, Search, X, Receipt as ReceiptIcon,
-    Printer, XCircle, User as UserIcon, Calendar, Filter,
+    Printer, XCircle, User as UserIcon, Calendar, Undo2,
 } from "lucide-react";
 import { salesService } from "../services/salesService";
 import { settingsService } from "../services/settingsService";
 import { useAuth } from "../contexts/AuthContext";
 import ConfirmDialog from "../components/ConfirmDialog";
-import Receipt from "../components/Receipt";
+import ReturnModal from "../components/ReturnModal";
 import { printHtml } from "../utils/printReceipt";
 
 const statusBadge = {
     Completed: "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400",
+    PartiallyReturned: "bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400",
+    Returned: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300",
     Cancelled: "bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400",
 };
 
@@ -77,7 +79,10 @@ export default function SalesHistoryPage() {
     const [cancelTarget, setCancelTarget] = useState(null);
     const [cancelling, setCancelling] = useState(false);
 
+    const [returnSaleId, setReturnSaleId] = useState(null);
+
     const canCancel = hasPermission("Sales.Cancel");
+    const canReturn = hasPermission("Sales.Return");
 
     async function load() {
         setLoading(true);
@@ -120,15 +125,12 @@ export default function SalesHistoryPage() {
     }
 
     function handlePrint(sale) {
-        // Render a receipt off-screen and print it
         const wrapper = document.createElement("div");
         wrapper.style.position = "fixed";
         wrapper.style.left = "-99999px";
         wrapper.style.top = "0";
         document.body.appendChild(wrapper);
 
-        // Inject the receipt HTML via a React-rendered clone
-        // Simpler: build HTML manually here since we don't want a full React root
         const html = buildReceiptHtml(sale, settings);
         wrapper.innerHTML = html;
         printHtml(wrapper.innerHTML);
@@ -149,6 +151,14 @@ export default function SalesHistoryPage() {
             setCancelTarget(null);
         } finally {
             setCancelling(false);
+        }
+    }
+
+    function handleReturnSuccess(ret) {
+        flash(`Return ${ret.returnNumber} recorded.`);
+        load();
+        if (detailId) {
+            salesService.getById(detailId).then(setDetail).catch(() => {});
         }
     }
 
@@ -186,12 +196,9 @@ export default function SalesHistoryPage() {
     }, [sales, search, filterStatus, filterPayment, fromDate, toDate]);
 
     const stats = useMemo(() => {
-        const completed = filtered.filter((s) => s.status === "Completed");
-        const total = completed.reduce((sum, s) => sum + Number(s.total), 0);
-        return {
-            count: completed.length,
-            total,
-        };
+        const valid = filtered.filter((s) => s.status !== "Cancelled");
+        const total = valid.reduce((sum, s) => sum + Number(s.total), 0);
+        return { count: valid.length, total };
     }, [filtered]);
 
     const hasFilters = search || filterStatus || filterPayment || fromDate || toDate;
@@ -210,7 +217,7 @@ export default function SalesHistoryPage() {
                 </div>
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-5 py-3">
                     <div className="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400">
-                        Shown · Completed
+                        Shown
                     </div>
                     <div className="text-sm font-bold text-slate-900 dark:text-white">
                         {stats.count} sales · Br {fmt(stats.total)}
@@ -252,6 +259,8 @@ export default function SalesHistoryPage() {
                     >
                         <option value="">All status</option>
                         <option value="Completed">Completed</option>
+                        <option value="PartiallyReturned">Partially Returned</option>
+                        <option value="Returned">Returned</option>
                         <option value="Cancelled">Cancelled</option>
                     </select>
 
@@ -377,6 +386,15 @@ export default function SalesHistoryPage() {
                                                 >
                                                     <Printer size={15} />
                                                 </button>
+                                                {canReturn && (s.status === "Completed" || s.status === "PartiallyReturned") && (
+                                                    <button
+                                                        onClick={() => setReturnSaleId(s.id)}
+                                                        className="w-8 h-8 rounded-lg flex items-center justify-center text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition"
+                                                        title="Process return"
+                                                    >
+                                                        <Undo2 size={15} />
+                                                    </button>
+                                                )}
                                                 {canCancel && s.status === "Completed" && (
                                                     <button
                                                         onClick={() => setCancelTarget(s)}
@@ -435,13 +453,21 @@ export default function SalesHistoryPage() {
                                             {detail.paymentStatus}
                                         </span>
                                     </div>
-                                    <div className="flex gap-2">
+                                    <div className="flex gap-2 flex-wrap">
                                         <button
                                             onClick={() => handlePrint(detail)}
                                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                                         >
                                             <Printer size={12} /> Reprint
                                         </button>
+                                        {canReturn && (detail.status === "Completed" || detail.status === "PartiallyReturned") && (
+                                            <button
+                                                onClick={() => setReturnSaleId(detail.id)}
+                                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition"
+                                            >
+                                                <Undo2 size={12} /> Process Return
+                                            </button>
+                                        )}
                                         {canCancel && detail.status === "Completed" && (
                                             <button
                                                 onClick={() => setCancelTarget(detail)}
@@ -518,7 +544,7 @@ export default function SalesHistoryPage() {
                                                             <div className="text-xs font-mono text-slate-500">{p.reference}</div>
                                                         )}
                                                     </div>
-                                                    <div className="font-mono text-slate-900 dark:text-white">
+                                                    <div className={`font-mono ${Number(p.amount) < 0 ? "text-red-600 dark:text-red-400" : "text-slate-900 dark:text-white"}`}>
                                                         Br {fmt(p.amount)}
                                                     </div>
                                                 </div>
@@ -544,6 +570,13 @@ export default function SalesHistoryPage() {
                 loading={cancelling}
                 onCancel={() => setCancelTarget(null)}
                 onConfirm={confirmCancel}
+            />
+
+            <ReturnModal
+                open={!!returnSaleId}
+                saleId={returnSaleId}
+                onClose={() => setReturnSaleId(null)}
+                onSuccess={handleReturnSuccess}
             />
         </div>
     );
@@ -593,7 +626,6 @@ function Row({ label, value, bold }) {
 
 /**
  * Builds a plain HTML version of the receipt for reprinting.
- * Mirrors the layout of Receipt.jsx so old receipts look the same.
  */
 function buildReceiptHtml(sale, settings) {
     if (!sale || !settings) return "";
