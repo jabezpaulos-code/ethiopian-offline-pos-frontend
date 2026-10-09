@@ -34,4 +34,20 @@ export const reportsService = {
         const response = await api.get(`/reports/expiring${q({ days })}`);
         return response.data;
     },
+    async stockValuation() {
+        const response = await api.get("/reports/stock-valuation");
+        return response.data;
+    },
+    async inventoryMovement(from, to) {
+        const response = await api.get(`/reports/inventory-movement${q({ from, to })}`);
+        return response.data;
+    },
+    async stockTurnover(from, to, limit = 10) {
+        const response = await api.get(`/reports/stock-turnover${q({ from, to, limit })}`);
+        return response.data;
+    },
+    async shrinkage(from, to) {
+        const response = await api.get(`/reports/shrinkage${q({ from, to })}`);
+        return response.data;
+    },
 };
