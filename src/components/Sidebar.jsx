@@ -52,7 +52,7 @@ const sections = [
         title: "Admin",
         items: [
             { to: "/users", label: "Users", icon: Users, permission: "Users.View" },
-            { to: "/reports", label: "Reports", icon: BarChart3, permission: "Reports.View", soon: true },
+            { to: "/reports", label: "Reports", icon: BarChart3, permission: "Reports.View" },
             { to: "/backup", label: "Backup", icon: Database, permission: "Backup.View" },
             { to: "/settings", label: "Settings", icon: Settings, permission: "Settings.View" },
         ],
