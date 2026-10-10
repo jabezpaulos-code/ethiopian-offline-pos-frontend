@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
     DollarSign, ShoppingCart, Receipt, TrendingUp, Loader2, AlertCircle,
-    Calendar, Package, TrendingDown, BarChart3, Boxes, Undo2,
+    Calendar, Package, TrendingDown, BarChart3, Boxes, Undo2, Users, UserMinus,
 } from "lucide-react";
 import {
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip,
@@ -28,8 +28,8 @@ function daysAgo(n) { const d = new Date(); d.setDate(d.getDate() - n); return d
 const TABS = [
     { id: "sales", label: "Sales" },
     { id: "inventory", label: "Inventory" },
+    { id: "customers", label: "Customers" },
 ];
-
 export default function ReportsPage() {
     const [tab, setTab] = useState("sales");
 
@@ -64,6 +64,7 @@ export default function ReportsPage() {
 
             {tab === "sales" && <SalesTab />}
             {tab === "inventory" && <InventoryTab />}
+            {tab === "customers" && <CustomersTab />}
         </div>
     );
 }
@@ -397,6 +398,174 @@ function InventoryTab() {
                                                 <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400">{Number(c.units)}</td>
                                                 <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400 font-mono">Br {fmt(c.valueAtCost)}</td>
                                                 <td className="px-3 py-2 text-right font-medium text-slate-900 dark:text-white font-mono">Br {fmt(c.valueAtRetail)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </Card>
+                </>
+            )}
+        </div>
+    );
+}
+/* =================== CUSTOMERS TAB =================== */
+
+function CustomersTab() {
+    const [fromDate, setFromDate] = useState(daysAgo(29));
+    const [toDate, setToDate] = useState(todayStr());
+    const [inactiveDays, setInactiveDays] = useState(30);
+
+    const [top, setTop] = useState([]);
+    const [summary, setSummary] = useState(null);
+    const [inactive, setInactive] = useState([]);
+
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    async function load() {
+        setLoading(true); setError("");
+        try {
+            const [t, s, i] = await Promise.all([
+                reportsService.topCustomers(fromDate, toDate, 10),
+                reportsService.customerSummary(fromDate, toDate),
+                reportsService.inactiveCustomers(inactiveDays),
+            ]);
+            setTop(t); setSummary(s); setInactive(i);
+        } catch (err) {
+            setError(err?.response?.data?.message || "Could not load customer reports.");
+        } finally { setLoading(false); }
+    }
+
+    useEffect(() => { load(); }, [fromDate, toDate, inactiveDays]);
+
+    function quick(r) {
+        if (r === "today") { setFromDate(todayStr()); setToDate(todayStr()); }
+        else if (r === "week") { setFromDate(daysAgo(6)); setToDate(todayStr()); }
+        else if (r === "month") { setFromDate(daysAgo(29)); setToDate(todayStr()); }
+    }
+
+    const newChart = useMemo(() =>
+        (summary?.newByDay || []).map((d) => ({
+            date: new Date(d.date).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+            new: Number(d.count),
+        })), [summary]);
+
+    return (
+        <div className="space-y-6">
+            <RangePicker
+                from={fromDate} to={toDate}
+                setFrom={setFromDate} setTo={setToDate}
+                onQuick={quick}
+            />
+
+            {error && <ErrorBanner msg={error} />}
+
+            {loading ? <Loading /> : (
+                <>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <Stat icon={Users} label="Total Customers" value={summary?.totalCustomers || 0} color="text-blue-600 dark:text-blue-400" />
+                        <Stat icon={TrendingUp} label="New (period)" value={summary?.newCustomers || 0} color="text-emerald-600 dark:text-emerald-400" />
+                        <Stat icon={ShoppingCart} label="Repeat Buyers" value={summary?.repeatCustomers || 0} sub={`One-time: ${summary?.oneTimeCustomers || 0}`} color="text-purple-600 dark:text-purple-400" />
+                        <Stat icon={DollarSign} label="Avg Spend / Customer" value={`Br ${fmt(summary?.averageSpendPerCustomer)}`} color="text-amber-600 dark:text-amber-400" />
+                    </div>
+
+                    <Card title="New Customers over time" icon={BarChart3}>
+                        {newChart.length === 0 ? <Empty msg="No new customers in this range." /> : (
+                            <div className="h-56">
+                                <ResponsiveContainer>
+                                    <BarChart data={newChart}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                                        <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                                        <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+                                        <Tooltip formatter={(v) => [v, "New customers"]} />
+                                        <Bar dataKey="new" fill="#3b82f6" radius={[6, 6, 0, 0]} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </div>
+                        )}
+                    </Card>
+
+                    <Card title="Top Customers" icon={Users}>
+                        {top.length === 0 ? <Empty msg="No customer purchases in this range." /> : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs uppercase text-slate-500 dark:text-slate-400">
+                                        <tr>
+                                            <th className="text-left px-3 py-2 font-medium">Customer</th>
+                                            <th className="text-left px-3 py-2 font-medium">Phone</th>
+                                            <th className="text-right px-3 py-2 font-medium">Orders</th>
+                                            <th className="text-right px-3 py-2 font-medium">Revenue</th>
+                                            <th className="text-right px-3 py-2 font-medium">Avg Ticket</th>
+                                            <th className="text-right px-3 py-2 font-medium">Credit</th>
+                                            <th className="text-right px-3 py-2 font-medium">Last Order</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                                        {top.map((c) => (
+                                            <tr key={c.customerId}>
+                                                <td className="px-3 py-2 font-medium text-slate-900 dark:text-white">{c.customerName}</td>
+                                                <td className="px-3 py-2 text-slate-600 dark:text-slate-400 font-mono text-xs">{c.phoneNumber || "—"}</td>
+                                                <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400">{c.orders}</td>
+                                                <td className="px-3 py-2 text-right font-medium text-slate-900 dark:text-white font-mono">Br {fmt(c.revenue)}</td>
+                                                <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400 font-mono">Br {fmt(c.averageTicket)}</td>
+                                                <td className={`px-3 py-2 text-right font-mono ${Number(c.outstandingCredit) > 0 ? "text-amber-600 dark:text-amber-400 font-semibold" : "text-slate-600 dark:text-slate-400"}`}>
+                                                    {Number(c.outstandingCredit) > 0 ? `Br ${fmt(c.outstandingCredit)}` : "—"}
+                                                </td>
+                                                <td className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs">
+                                                    {c.lastOrderDate ? new Date(c.lastOrderDate).toLocaleDateString() : "—"}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </Card>
+
+                    <Card title={`Inactive Customers (no purchase in ${inactiveDays} days)`} icon={UserMinus}>
+                        <div className="mb-3 flex items-center gap-2">
+                            <span className="text-xs text-slate-500 dark:text-slate-400">Inactive for</span>
+                            <select
+                                value={inactiveDays}
+                                onChange={(e) => setInactiveDays(Number(e.target.value))}
+                                className="px-2 py-1 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                            >
+                                <option value={30}>30 days</option>
+                                <option value={60}>60 days</option>
+                                <option value={90}>90 days</option>
+                                <option value={180}>180 days</option>
+                            </select>
+                            <span className="text-xs text-slate-500 dark:text-slate-400 ml-auto">
+                                {inactive.length} customer{inactive.length === 1 ? "" : "s"}
+                            </span>
+                        </div>
+
+                        {inactive.length === 0 ? (
+                            <Empty msg="Everyone has purchased recently." />
+                        ) : (
+                            <div className="overflow-x-auto max-h-96">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs uppercase text-slate-500 dark:text-slate-400 sticky top-0">
+                                        <tr>
+                                            <th className="text-left px-3 py-2 font-medium">Customer</th>
+                                            <th className="text-left px-3 py-2 font-medium">Phone</th>
+                                            <th className="text-right px-3 py-2 font-medium">Total Orders</th>
+                                            <th className="text-right px-3 py-2 font-medium">Revenue</th>
+                                            <th className="text-right px-3 py-2 font-medium">Last Order</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                                        {inactive.map((c) => (
+                                            <tr key={c.id}>
+                                                <td className="px-3 py-2 text-slate-900 dark:text-white">{c.name}</td>
+                                                <td className="px-3 py-2 text-slate-600 dark:text-slate-400 font-mono text-xs">{c.phoneNumber || "—"}</td>
+                                                <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400">{c.totalOrders}</td>
+                                                <td className="px-3 py-2 text-right font-mono text-slate-600 dark:text-slate-400">Br {fmt(c.totalRevenue)}</td>
+                                                <td className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs">
+                                                    {c.lastOrder ? new Date(c.lastOrder).toLocaleDateString() : "Never"}
+                                                </td>
                                             </tr>
                                         ))}
                                     </tbody>

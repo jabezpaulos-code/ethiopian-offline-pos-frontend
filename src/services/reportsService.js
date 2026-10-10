@@ -50,4 +50,16 @@ export const reportsService = {
         const response = await api.get(`/reports/shrinkage${q({ from, to })}`);
         return response.data;
     },
+    async topCustomers(from, to, limit = 10) {
+        const response = await api.get(`/reports/top-customers${q({ from, to, limit })}`);
+        return response.data;
+    },
+    async customerSummary(from, to) {
+        const response = await api.get(`/reports/customer-summary${q({ from, to })}`);
+        return response.data;
+    },
+    async inactiveCustomers(days = 30) {
+        const response = await api.get(`/reports/inactive-customers${q({ days })}`);
+        return response.data;
+    },
 };
