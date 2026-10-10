@@ -20,6 +20,7 @@ const pageTitles = {
     "/customers": "Customers",
     "/suppliers": "Suppliers",
     "/reports": "Reports",
+    "/expenses": "Expenses",
 };
 
 export default function AppLayout() {

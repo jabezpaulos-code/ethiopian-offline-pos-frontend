@@ -13,6 +13,7 @@ import {
     Database,
     Award,
     Receipt,
+    Wallet,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -32,6 +33,7 @@ const sections = [
             { to: "/brands", label: "Brands", icon: Award, permission: "Products.View" },
         ],
     },
+ 
     {
         title: "Operations",
         items: [
@@ -39,6 +41,7 @@ const sections = [
             { to: "/sales", label: "Sales History", icon: Receipt, permission: "Sales.View" },
             { to: "/purchases", label: "Purchases", icon: Truck, permission: "Purchases.View" },
             { to: "/inventory", label: "Inventory", icon: Boxes, permission: "Inventory.View" },
+            { to: "/expenses", label: "Expenses", icon: Wallet, permission: "Expenses.View" },
         ],
     },
     {

@@ -19,6 +19,7 @@ import PurchasesPage from "./pages/PurchasesPage";
 import SalesPage from "./pages/SalesPage";
 import SalesHistoryPage from "./pages/SalesHistoryPage";
 import ReportsPage from "./pages/ReportsPage";
+import ExpensesPage from "./pages/ExpensesPage";
 export default function App() {
     return (
         <ThemeProvider>
@@ -49,6 +50,7 @@ export default function App() {
                             <Route path="/customers" element={<CustomersPage />} />
                             <Route path="/suppliers" element={<SuppliersPage />} />
                             <Route path="/reports" element={<ReportsPage />} />
+                            <Route path="/expenses" element={<ExpensesPage />} />
                         </Route>
 
                         <Route path="/" element={<Navigate to="/dashboard" replace />} />

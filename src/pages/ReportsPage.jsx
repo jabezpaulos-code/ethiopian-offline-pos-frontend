@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import {
     DollarSign, ShoppingCart, Receipt, TrendingUp, Loader2, AlertCircle,
-    Calendar, Package, TrendingDown, BarChart3, Boxes, Undo2, Users, UserMinus,
+    Calendar, Package, TrendingDown, BarChart3, Boxes, Undo2, Users, UserMinus, Truck,
 } from "lucide-react";
 import {
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip,
     CartesianGrid, PieChart, Pie, Cell, LineChart, Line, Legend,
 } from "recharts";
 import { reportsService } from "../services/reportsService";
-
+import { expensesService, EXPENSE_CATEGORIES } from "../services/expensesService";
 const CHART_COLORS = ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4", "#ec4899"];
 
 function fmt(n) { return Number(n || 0).toFixed(2); }
@@ -29,6 +29,8 @@ const TABS = [
     { id: "sales", label: "Sales" },
     { id: "inventory", label: "Inventory" },
     { id: "customers", label: "Customers" },
+    { id: "suppliers", label: "Suppliers" },
+    { id: "expenses", label: "Expenses" },
 ];
 export default function ReportsPage() {
     const [tab, setTab] = useState("sales");
@@ -65,6 +67,8 @@ export default function ReportsPage() {
             {tab === "sales" && <SalesTab />}
             {tab === "inventory" && <InventoryTab />}
             {tab === "customers" && <CustomersTab />}
+            {tab === "suppliers" && <SuppliersTab />}
+            {tab === "expenses" && <ExpensesTab />}
         </div>
     );
 }
@@ -578,6 +582,323 @@ function CustomersTab() {
         </div>
     );
 }
+/* =================== SUPPLIERS TAB =================== */
+
+function SuppliersTab() {
+    const [fromDate, setFromDate] = useState(daysAgo(29));
+    const [toDate, setToDate] = useState(todayStr());
+    const [inactiveDays, setInactiveDays] = useState(30);
+
+    const [top, setTop] = useState([]);
+    const [summary, setSummary] = useState(null);
+    const [inactive, setInactive] = useState([]);
+
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    async function load() {
+        setLoading(true); setError("");
+        try {
+            const [t, s, i] = await Promise.all([
+                reportsService.topSuppliers(fromDate, toDate, 10),
+                reportsService.supplierSummary(fromDate, toDate),
+                reportsService.inactiveSuppliers(inactiveDays),
+            ]);
+            setTop(t); setSummary(s); setInactive(i);
+        } catch (err) {
+            setError(err?.response?.data?.message || "Could not load supplier reports.");
+        } finally { setLoading(false); }
+    }
+
+    useEffect(() => { load(); }, [fromDate, toDate, inactiveDays]);
+
+    function quick(r) {
+        if (r === "today") { setFromDate(todayStr()); setToDate(todayStr()); }
+        else if (r === "week") { setFromDate(daysAgo(6)); setToDate(todayStr()); }
+        else if (r === "month") { setFromDate(daysAgo(29)); setToDate(todayStr()); }
+    }
+
+    const chart = useMemo(() =>
+        (summary?.byDay || []).map((d) => ({
+            date: new Date(d.date).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+            spend: Number(d.spend),
+            count: Number(d.count),
+        })), [summary]);
+
+    return (
+        <div className="space-y-6">
+            <RangePicker
+                from={fromDate} to={toDate}
+                setFrom={setFromDate} setTo={setToDate}
+                onQuick={quick}
+            />
+
+            {error && <ErrorBanner msg={error} />}
+
+            {loading ? <Loading /> : (
+                <>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <Stat icon={Truck} label="Total Suppliers" value={summary?.totalSuppliers || 0} color="text-blue-600 dark:text-blue-400" />
+                        <Stat icon={TrendingUp} label="Active (period)" value={summary?.activeSuppliers || 0} sub={`New: ${summary?.newSuppliers || 0}`} color="text-emerald-600 dark:text-emerald-400" />
+                        <Stat icon={DollarSign} label="Total Spend" value={`Br ${fmt(summary?.totalSpend)}`} sub={`${summary?.totalPurchases || 0} purchases`} color="text-purple-600 dark:text-purple-400" />
+                        <Stat icon={AlertCircle} label="Pending POs" value={summary?.pendingOrders || 0} sub={`Value: Br ${fmt(summary?.pendingValue)}`} color="text-amber-600 dark:text-amber-400" />
+                    </div>
+
+                    <Card title="Purchases over time" icon={BarChart3}>
+                        {chart.length === 0 ? <Empty msg="No purchases in this range." /> : (
+                            <div className="h-56">
+                                <ResponsiveContainer>
+                                    <BarChart data={chart}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                                        <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                                        <YAxis tick={{ fontSize: 11 }} tickFormatter={fmtShort} />
+                                        <Tooltip formatter={(v) => [`Br ${fmt(v)}`, "Spend"]} />
+                                        <Bar dataKey="spend" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </div>
+                        )}
+                    </Card>
+
+                    <Card title="Top Suppliers" icon={Truck}>
+                        {top.length === 0 ? <Empty msg="No supplier purchases in this range." /> : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs uppercase text-slate-500 dark:text-slate-400">
+                                        <tr>
+                                            <th className="text-left px-3 py-2 font-medium">Supplier</th>
+                                            <th className="text-left px-3 py-2 font-medium">Phone</th>
+                                            <th className="text-right px-3 py-2 font-medium">Orders</th>
+                                            <th className="text-right px-3 py-2 font-medium">Spend</th>
+                                            <th className="text-right px-3 py-2 font-medium">Avg Order</th>
+                                            <th className="text-right px-3 py-2 font-medium">Pending</th>
+                                            <th className="text-right px-3 py-2 font-medium">Last Order</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                                        {top.map((s) => (
+                                            <tr key={s.supplierId}>
+                                                <td className="px-3 py-2 font-medium text-slate-900 dark:text-white">{s.supplierName}</td>
+                                                <td className="px-3 py-2 text-slate-600 dark:text-slate-400 font-mono text-xs">{s.phoneNumber || "—"}</td>
+                                                <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400">{s.orders}</td>
+                                                <td className="px-3 py-2 text-right font-medium text-slate-900 dark:text-white font-mono">Br {fmt(s.spend)}</td>
+                                                <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400 font-mono">Br {fmt(s.averageOrder)}</td>
+                                                <td className={`px-3 py-2 text-right font-mono ${Number(s.pendingOrders) > 0 ? "text-amber-600 dark:text-amber-400 font-semibold" : "text-slate-600 dark:text-slate-400"}`}>
+                                                    {s.pendingOrders > 0 ? s.pendingOrders : "—"}
+                                                </td>
+                                                <td className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs">
+                                                    {s.lastOrderDate ? new Date(s.lastOrderDate).toLocaleDateString() : "—"}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </Card>
+
+                    <Card title={`Inactive Suppliers (no purchase in ${inactiveDays} days)`} icon={Truck}>
+                        <div className="mb-3 flex items-center gap-2">
+                            <span className="text-xs text-slate-500 dark:text-slate-400">Inactive for</span>
+                            <select
+                                value={inactiveDays}
+                                onChange={(e) => setInactiveDays(Number(e.target.value))}
+                                className="px-2 py-1 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                            >
+                                <option value={30}>30 days</option>
+                                <option value={60}>60 days</option>
+                                <option value={90}>90 days</option>
+                                <option value={180}>180 days</option>
+                            </select>
+                            <span className="text-xs text-slate-500 dark:text-slate-400 ml-auto">
+                                {inactive.length} supplier{inactive.length === 1 ? "" : "s"}
+                            </span>
+                        </div>
+
+                        {inactive.length === 0 ? (
+                            <Empty msg="All suppliers have been used recently." />
+                        ) : (
+                            <div className="overflow-x-auto max-h-96">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs uppercase text-slate-500 dark:text-slate-400 sticky top-0">
+                                        <tr>
+                                            <th className="text-left px-3 py-2 font-medium">Supplier</th>
+                                            <th className="text-left px-3 py-2 font-medium">Phone</th>
+                                            <th className="text-right px-3 py-2 font-medium">Total Orders</th>
+                                            <th className="text-right px-3 py-2 font-medium">Lifetime Spend</th>
+                                            <th className="text-right px-3 py-2 font-medium">Last Order</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                                        {inactive.map((s) => (
+                                            <tr key={s.id}>
+                                                <td className="px-3 py-2 text-slate-900 dark:text-white">{s.name}</td>
+                                                <td className="px-3 py-2 text-slate-600 dark:text-slate-400 font-mono text-xs">{s.phoneNumber || "—"}</td>
+                                                <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400">{s.totalOrders}</td>
+                                                <td className="px-3 py-2 text-right font-mono text-slate-600 dark:text-slate-400">Br {fmt(s.totalSpend)}</td>
+                                                <td className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs">
+                                                    {s.lastOrder ? new Date(s.lastOrder).toLocaleDateString() : "Never"}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </Card>
+                </>
+            )}
+        </div>
+    );
+}
+/* =================== EXPENSES TAB =================== */
+
+function ExpensesTab() {
+    const [fromDate, setFromDate] = useState(daysAgo(29));
+    const [toDate, setToDate] = useState(todayStr());
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    async function load() {
+        setLoading(true); setError("");
+        try {
+            const data = await expensesService.getAll();
+            setItems(data);
+        } catch (err) {
+            setError(err?.response?.data?.message || "Could not load expenses.");
+        } finally { setLoading(false); }
+    }
+
+    useEffect(() => { load(); }, [fromDate, toDate]);
+
+    function quick(r) {
+        if (r === "today") { setFromDate(todayStr()); setToDate(todayStr()); }
+        else if (r === "week") { setFromDate(daysAgo(6)); setToDate(todayStr()); }
+        else if (r === "month") { setFromDate(daysAgo(29)); setToDate(todayStr()); }
+    }
+
+    const filtered = useMemo(() => {
+        return items.filter((i) => {
+            const d = dateOnly(i.expenseDate);
+            if (fromDate && d < fromDate) return false;
+            if (toDate && d > toDate) return false;
+            return true;
+        });
+    }, [items, fromDate, toDate]);
+
+    const total = filtered.reduce((s, i) => s + Number(i.amount), 0);
+
+    const byCategory = useMemo(() => {
+        const map = {};
+        for (const i of filtered) {
+            map[i.category] = (map[i.category] || 0) + Number(i.amount);
+        }
+        return Object.entries(map)
+            .map(([name, value]) => ({ name, value }))
+            .sort((a, b) => b.value - a.value);
+    }, [filtered]);
+
+    const byDay = useMemo(() => {
+        const map = {};
+        for (const i of filtered) {
+            const key = i.expenseDate.slice(0, 10);
+            map[key] = (map[key] || 0) + Number(i.amount);
+        }
+        return Object.entries(map)
+            .map(([date, amount]) => ({
+                date: new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+                amount,
+            }))
+            .sort((a, b) => new Date(a.date) - new Date(b.date));
+    }, [filtered]);
+
+    const COLORS = ["#ef4444", "#f59e0b", "#8b5cf6", "#3b82f6", "#10b981", "#ec4899", "#06b6d4", "#64748b"];
+
+    return (
+        <div className="space-y-6">
+            <RangePicker from={fromDate} to={toDate} setFrom={setFromDate} setTo={setToDate} onQuick={quick} />
+
+            {error && <ErrorBanner msg={error} />}
+
+            {loading ? <Loading /> : (
+                <>
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                        <Stat icon={AlertCircle} label="Total Expenses" value={`Br ${fmt(total)}`} color="text-red-600 dark:text-red-400" />
+                        <Stat icon={Package} label="Entries" value={filtered.length} color="text-blue-600 dark:text-blue-400" />
+                        <Stat
+                            icon={TrendingDown}
+                            label="Avg / Entry"
+                            value={`Br ${fmt(filtered.length ? total / filtered.length : 0)}`}
+                            color="text-purple-600 dark:text-purple-400"
+                        />
+                    </div>
+
+                    <Card title="Expenses over time" icon={BarChart3}>
+                        {byDay.length === 0 ? <Empty msg="No expenses in this range." /> : (
+                            <div className="h-56">
+                                <ResponsiveContainer>
+                                    <BarChart data={byDay}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                                        <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                                        <YAxis tick={{ fontSize: 11 }} tickFormatter={fmtShort} />
+                                        <Tooltip formatter={(v) => [`Br ${fmt(v)}`, "Amount"]} />
+                                        <Bar dataKey="amount" fill="#ef4444" radius={[6, 6, 0, 0]} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </div>
+                        )}
+                    </Card>
+
+                    <Card title="By Category">
+                        {byCategory.length === 0 ? <Empty msg="No expenses in this range." /> : (
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                <div className="h-64">
+                                    <ResponsiveContainer>
+                                        <PieChart>
+                                            <Pie
+                                                data={byCategory}
+                                                dataKey="value"
+                                                nameKey="name"
+                                                cx="50%"
+                                                cy="50%"
+                                                outerRadius={80}
+                                                label={(e) => e.name}
+                                            >
+                                                {byCategory.map((_, i) => (
+                                                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                                                ))}
+                                            </Pie>
+                                            <Tooltip formatter={(v) => `Br ${fmt(v)}`} />
+                                        </PieChart>
+                                    </ResponsiveContainer>
+                                </div>
+                                <div className="space-y-2">
+                                    {byCategory.map((c, i) => (
+                                        <div key={c.name} className="flex items-center gap-3 text-sm">
+                                            <span
+                                                className="w-3 h-3 rounded-full shrink-0"
+                                                style={{ background: COLORS[i % COLORS.length] }}
+                                            />
+                                            <span className="flex-1 text-slate-700 dark:text-slate-300">{c.name}</span>
+                                            <span className="font-mono font-medium text-slate-900 dark:text-white">
+                                                Br {fmt(c.value)}
+                                            </span>
+                                            <span className="text-[11px] text-slate-500 dark:text-slate-400 w-12 text-right">
+                                                {total > 0 ? ((c.value / total) * 100).toFixed(0) : 0}%
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </Card>
+                </>
+            )}
+        </div>
+    );
+}
+
 
 /* =================== SHARED COMPONENTS =================== */
 

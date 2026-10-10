@@ -62,4 +62,17 @@ export const reportsService = {
         const response = await api.get(`/reports/inactive-customers${q({ days })}`);
         return response.data;
     },
+    async topSuppliers(from, to, limit = 10) {
+        const response = await api.get(`/reports/top-suppliers${q({ from, to, limit })}`);
+        return response.data;
+    },
+    async supplierSummary(from, to) {
+        const response = await api.get(`/reports/supplier-summary${q({ from, to })}`);
+        return response.data;
+    },
+    async inactiveSuppliers(days = 30) {
+        const response = await api.get(`/reports/inactive-suppliers${q({ days })}`);
+        return response.data;
+    },
+
 };
