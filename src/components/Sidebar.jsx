@@ -15,6 +15,7 @@ import {
     Receipt,
     Wallet,
     Shield,
+    UserCircle,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -54,11 +55,17 @@ const sections = [
     {
         title: "Admin",
         items: [
-            { to: "/users", label: "Users", icon: Users, permission: "Users.View" },
             { to: "/reports", label: "Reports", icon: BarChart3, permission: "Reports.View" },
             { to: "/backup", label: "Backup", icon: Database, permission: "Backup.View" },
             { to: "/audit-logs", label: "Audit Logs", icon: Shield, permission: "Audit.View" },
-            { to: "/settings", label: "Settings", icon: Settings, permission: "Settings.View" },
+        ],
+    },
+    {
+        title: "Settings",
+        items: [
+            { to: "/settings/account", label: "My Account", icon: UserCircle },
+            { to: "/settings/users", label: "Users", icon: Users, permission: "Users.View" },
+            { to: "/settings", label: "Business", icon: Settings, permission: "Settings.View" },
         ],
     },
 ];

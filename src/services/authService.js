@@ -5,6 +5,14 @@ export const authService = {
         const response = await api.post("/auth/login", { username, password });
         return response.data; // { token, ... }
     },
+    async changeOwnPassword(currentPassword, newPassword) {
+        const response = await api.post("/auth/change-password", {
+            currentPassword,
+            newPassword,
+        });
+        return response.data;
+   
+    },
 
     logout() {
         localStorage.removeItem("pos_token");

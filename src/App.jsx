@@ -21,7 +21,8 @@ import SalesHistoryPage from "./pages/SalesHistoryPage";
 import ReportsPage from "./pages/ReportsPage";
 import ExpensesPage from "./pages/ExpensesPage";
 import AuditLogsPage from "./pages/AuditLogsPage";
-
+import UsersPage from "./pages/UsersPage";
+import AccountPage from "./pages/AccountPage";
 export default function App() {
     return (
         <ThemeProvider>
@@ -39,12 +40,13 @@ export default function App() {
                         >
                             <Route path="/dashboard" element={<DashboardPage />} />
                             <Route path="/settings" element={<SettingsPage />} />
+                            <Route path="/settings/account" element={<AccountPage />} />
+                            <Route path="/settings/users" element={<UsersPage />} />
                             <Route path="/backup" element={<BackupPage />} />
                             <Route path="/products" element={<ProductsPage />} />
                             <Route path="/categories" element={<CategoriesPage />} />
                             <Route path="/units" element={<UnitsPage />} />
                             <Route path="/brands" element={<BrandsPage />} />
-                            <Route path="/users" element={<ComingSoonPage title="Users" />} />
                             <Route path="/pos" element={<SalesPage />} />
                             <Route path="/sales" element={<SalesHistoryPage />} />
                             <Route path="/purchases" element={<PurchasesPage />} />

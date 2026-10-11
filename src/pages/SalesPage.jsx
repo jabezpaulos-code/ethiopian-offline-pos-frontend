@@ -49,29 +49,44 @@ export default function SalesPage() {
     // Cart drawer for mobile
     const [cartOpen, setCartOpen] = useState(false);
 
-    useEffect(() => {
+        useEffect(() => {
         let cancelled = false;
-        async function load() {
-            try {
-                const [cats, prods, inv, s] = await Promise.all([
-                    categoriesService.getAll(),
-                    productsService.getAll(),
-                    inventoryService.getAll(),
-                    settingsService.get(),
-                ]);
-                if (cancelled) return;
-                setCategories(cats);
-                setProducts(prods.filter((p) => p.isActive));
-                const map = {};
-                for (const row of inv) map[row.productId] = row;
-                setInventoryMap(map);
-                setSettings(s);
-            } catch (err) {
-                if (!cancelled) setError("Could not load POS data.");
-            } finally {
-                if (!cancelled) setLoading(false);
-            }
+
+        async function safe(promise, fallback) {
+            try { return await promise; }
+            catch { return fallback; }
         }
+
+        async function load() {
+            const [cats, prods, inv, s] = await Promise.all([
+                safe(categoriesService.getAll(), []),
+                safe(productsService.getAll(), []),
+                safe(inventoryService.getAll(), []),
+                safe(settingsService.get(), null),
+            ]);
+
+            if (cancelled) return;
+
+            setCategories(cats);
+            setProducts(prods.filter((p) => p.isActive));
+
+            const map = {};
+            for (const row of inv) map[row.productId] = row;
+            setInventoryMap(map);
+
+            // Fall back to a sane default so totals still compute if settings can't be read
+            setSettings(
+                s ?? {
+                    taxEnabled: false,
+                    taxRate: 0,
+                    taxInclusive: false,
+                    currencySymbol: "Br",
+                }
+            );
+
+            setLoading(false);
+        }
+
         load();
         return () => { cancelled = true; };
     }, []);

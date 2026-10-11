@@ -21,33 +21,37 @@ export default function DashboardPage() {
 
     useEffect(() => {
         let cancelled = false;
-        async function load() {
-            try {
-                const [products, customers, inventory] = await Promise.all([
-                    productsService.getAll(),
-                    customersService.getAll(),
-                    inventoryService.getAll(),
-                ]);
 
-                if (cancelled) return;
-
-                setStats({
-                    products: products.length,
-                    customers: customers.length,
-                    lowStock: inventory.filter((i) => i.stockStatus === "low").length,
-                    outOfStock: inventory.filter((i) => i.stockStatus === "out").length,
-                    expiring: inventory.filter(
-                        (i) => i.expiryStatus === "critical" ||
-                               i.expiryStatus === "warning" ||
-                               i.expiryStatus === "expired"
-                    ).length,
-                });
-            } catch (err) {
-                if (!cancelled) setError("Could not load dashboard data.");
-            } finally {
-                if (!cancelled) setLoading(false);
-            }
+        async function safe(promise, fallback) {
+            try { return await promise; }
+            catch { return fallback; }
         }
+
+        async function load() {
+            // Each call is wrapped so a 403 in one section doesn't kill the whole dashboard
+            const [products, customers, inventory] = await Promise.all([
+                safe(productsService.getAll(), []),
+                safe(customersService.getAll(), []),
+                safe(inventoryService.getAll(), []),
+            ]);
+
+            if (cancelled) return;
+
+            setStats({
+                products: products.length,
+                customers: customers.length,
+                lowStock: inventory.filter((i) => i.stockStatus === "low").length,
+                outOfStock: inventory.filter((i) => i.stockStatus === "out").length,
+                expiring: inventory.filter(
+                    (i) => i.expiryStatus === "critical" ||
+                           i.expiryStatus === "warning" ||
+                           i.expiryStatus === "expired"
+                ).length,
+            });
+
+            setLoading(false);
+        }
+
         load();
         return () => { cancelled = true; };
     }, []);

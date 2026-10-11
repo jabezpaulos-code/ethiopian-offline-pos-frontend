@@ -63,16 +63,22 @@ export default function ProductsPage() {
     const [scannerModalOpen, setScannerModalOpen] = useState(false);
     const [scannerFilterOpen, setScannerFilterOpen] = useState(false);
 
-    async function loadAll() {
+      async function loadAll() {
         setLoading(true);
         setError("");
+
+        async function safe(promise, fallback) {
+            try { return await promise; }
+            catch { return fallback; }
+        }
+
         try {
             const [products, cats, us, brs, inv] = await Promise.all([
                 productsService.getAll(),
                 categoriesService.getAll(),
                 unitsService.getAll(),
                 brandsService.getAll(),
-                inventoryService.getAll(),
+                safe(inventoryService.getAll(), []),
             ]);
             setItems(products);
             setCategories(cats);

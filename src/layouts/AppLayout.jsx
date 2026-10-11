@@ -21,6 +21,8 @@ const pageTitles = {
     "/reports": "Reports",
     "/expenses": "Expenses",
     "/audit-logs": "Audit Logs",
+    "/settings/account": "My Account",
+    "/settings/users": "Users",
 };
 
 export default function AppLayout() {
