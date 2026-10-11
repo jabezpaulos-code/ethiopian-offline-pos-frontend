@@ -14,6 +14,7 @@ import {
     Award,
     Receipt,
     Wallet,
+    Shield,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -33,7 +34,6 @@ const sections = [
             { to: "/brands", label: "Brands", icon: Award, permission: "Products.View" },
         ],
     },
- 
     {
         title: "Operations",
         items: [
@@ -57,6 +57,7 @@ const sections = [
             { to: "/users", label: "Users", icon: Users, permission: "Users.View" },
             { to: "/reports", label: "Reports", icon: BarChart3, permission: "Reports.View" },
             { to: "/backup", label: "Backup", icon: Database, permission: "Backup.View" },
+            { to: "/audit-logs", label: "Audit Logs", icon: Shield, permission: "Audit.View" },
             { to: "/settings", label: "Settings", icon: Settings, permission: "Settings.View" },
         ],
     },

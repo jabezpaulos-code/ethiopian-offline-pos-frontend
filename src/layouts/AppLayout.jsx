@@ -3,7 +3,6 @@ import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
 
-
 const pageTitles = {
     "/dashboard": "Dashboard",
     "/products": "Products",
@@ -21,6 +20,7 @@ const pageTitles = {
     "/suppliers": "Suppliers",
     "/reports": "Reports",
     "/expenses": "Expenses",
+    "/audit-logs": "Audit Logs",
 };
 
 export default function AppLayout() {
@@ -29,7 +29,6 @@ export default function AppLayout() {
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
-    // Close mobile sidebar whenever the route changes
     useEffect(() => {
         setSidebarOpen(false);
     }, [pathname]);
