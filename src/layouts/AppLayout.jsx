@@ -28,6 +28,7 @@ const pageTitles = {
 export default function AppLayout() {
     const { pathname } = useLocation();
     const title = pageTitles[pathname] || "POS System";
+    const isPOS = pathname === "/pos";
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -36,7 +37,7 @@ export default function AppLayout() {
     }, [pathname]);
 
     return (
-        <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950">
+        <div className="min-h-screen flex bg-surface dark:bg-[#0B1121]">
             <Sidebar
                 mobileOpen={sidebarOpen}
                 onClose={() => setSidebarOpen(false)}
@@ -46,7 +47,10 @@ export default function AppLayout() {
                     title={title}
                     onMenuClick={() => setSidebarOpen(true)}
                 />
-                <main className="flex-1 p-3 sm:p-6 overflow-x-hidden">
+                <main className={[
+                    "flex-1 overflow-x-hidden",
+                    isPOS ? "p-2 sm:p-3" : "p-3 sm:p-6",
+                ].join(" ")}>
                     <Outlet />
                 </main>
             </div>

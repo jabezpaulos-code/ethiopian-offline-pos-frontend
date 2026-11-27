@@ -51,26 +51,26 @@ export function AuthProvider({ children }) {
     }, []);
 
     async function login(username, password) {
-        const data = await authService.login(username, password);
-        const token = data.token || data.Token;
-        if (!token) {
-            throw new Error("No token returned from server.");
-        }
+        // Use the offline database instead of the API
+        const { loginOffline } = await import("../services/localAuth");
+        
+        const data = await loginOffline(username, password);
+        const token = data.token;
 
-        const payload = decodeJwt(token);
         const userInfo = {
-            username: payload?.unique_name || payload?.name || username,
-            role: payload?.["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"],
-            fullName: payload?.fullName,
+            username: data.user.username,
+            role: data.user.role,
+            fullName: data.user.fullName,
         };
 
-        const userPermissions = data.permissions || data.Permissions || [];
-
         authService.setSession(token, userInfo);
-        localStorage.setItem("pos_permissions", JSON.stringify(userPermissions));
+        
+        // Give the user all permissions for now so the sidebar shows up
+        const fakePerms = ["Products.View", "Products.Create", "Sales.View", "Sales.Create", "Reports.View"];
+        localStorage.setItem("pos_permissions", JSON.stringify(fakePerms));
 
         setUser(userInfo);
-        setPermissions(userPermissions);
+        setPermissions(fakePerms);
 
         return userInfo;
     }

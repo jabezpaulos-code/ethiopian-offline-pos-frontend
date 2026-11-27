@@ -2,3 +2,123 @@
 
 /* Enable class-based dark mode: <html class="dark"> toggles it */
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* ─── POS Design System ─── */
+@theme {
+  /* Primary palette — navy/blue */
+  --color-navy: #001B48;
+  --color-navy-light: #002A6B;
+  --color-dark-blue: #02457A;
+  --color-cyan: #018ABE;
+  --color-cyan-hover: #0179A6;
+  --color-soft-blue: #97CADB;
+  --color-pale-blue: #D6E8EE;
+
+  /* Supporting */
+  --color-surface: #F5F8FC;
+  --color-surface-card: #FFFFFF;
+  --color-primary-text: #172033;
+  --color-secondary-text: #697586;
+  --color-border: #E4EAF1;
+  --color-border-strong: #CBD5E1;
+  --color-success: #16A36A;
+  --color-success-hover: #148F5C;
+  --color-warning: #E9A23B;
+  --color-error: #E5484D;
+  --color-error-hover: #D13438;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 27, 72, 0.04);
+  --shadow-md: 0 2px 8px -1px rgba(0, 27, 72, 0.08), 0 1px 3px -1px rgba(0, 27, 72, 0.04);
+  --shadow-lg: 0 8px 24px -4px rgba(0, 27, 72, 0.1), 0 2px 6px -2px rgba(0, 27, 72, 0.05);
+  --shadow-xl: 0 16px 48px -8px rgba(0, 27, 72, 0.12), 0 4px 12px -4px rgba(0, 27, 72, 0.06);
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+}
+
+/* ─── Global resets ─── */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--color-surface);
+  color: var(--color-primary-text);
+}
+
+.dark body {
+  background-color: #0B1121;
+  color: #E2E8F0;
+}
+
+/* ─── Scrollbar styling ─── */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #1E293B;
+}
+
+/* ─── Number input spinner hide ─── */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* ─── Bottom sheet animation ─── */
+@keyframes slide-up {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slide-down {
+  from { transform: translateY(0); }
+  to   { transform: translateY(100%); }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out;
+}
+
+/* ─── Safe area support ─── */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .pb-safe {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}

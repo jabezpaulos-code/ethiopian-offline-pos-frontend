@@ -16,6 +16,8 @@ import {
     Wallet,
     Shield,
     UserCircle,
+    X,
+    LogOut,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -71,44 +73,52 @@ const sections = [
 ];
 
 export default function Sidebar({ mobileOpen = false, onClose = () => {} }) {
-    const { user, hasPermission } = useAuth();
+    const { user, hasPermission, logout } = useAuth();
 
     return (
         <>
             {/* Backdrop — mobile only */}
             {mobileOpen && (
                 <div
-                    className="lg:hidden fixed inset-0 bg-black/50 z-40"
+                    className="lg:hidden fixed inset-0 bg-black/50 z-40 animate-fade-in"
                     onClick={onClose}
                 />
             )}
 
             <aside
                 className={[
-                    "w-64 shrink-0 h-screen bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col",
+                    "w-64 shrink-0 h-screen flex flex-col",
+                    "bg-navy dark:bg-[#0A1628]",
                     "fixed lg:sticky top-0 left-0 z-50 lg:z-0 transition-transform duration-200",
                     mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
                 ].join(" ")}
             >
-                {/* Brand */}
-                <div className="h-16 flex items-center px-5 border-b border-slate-200 dark:border-slate-800">
-                    <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-bold">
+                {/* Brand header */}
+                <div className="h-16 flex items-center justify-between px-5 border-b border-white/10">
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-[var(--radius-md)] bg-cyan flex items-center justify-center text-white font-bold text-sm">
                             P
                         </div>
                         <div>
-                            <div className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                            <div className="text-sm font-bold text-white leading-tight">
                                 POS System
                             </div>
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+                            <div className="text-[10px] text-soft-blue/60 leading-tight">
                                 v0.1 dev
                             </div>
                         </div>
                     </div>
+                    <button
+                        onClick={onClose}
+                        className="lg:hidden w-8 h-8 rounded-[var(--radius-sm)] flex items-center justify-center text-soft-blue/60 hover:text-white hover:bg-white/10 transition"
+                        aria-label="Close menu"
+                    >
+                        <X size={18} />
+                    </button>
                 </div>
 
-                {/* Nav */}
-                <nav className="flex-1 overflow-y-auto px-2 py-3">
+                {/* Navigation */}
+                <nav className="flex-1 overflow-y-auto px-2.5 py-3">
                     {sections.map((section) => {
                         const visibleItems = section.items.filter(
                             (item) => !item.permission || hasPermission(item.permission)
@@ -118,7 +128,7 @@ export default function Sidebar({ mobileOpen = false, onClose = () => {} }) {
 
                         return (
                             <div key={section.title} className="mb-4">
-                                <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-soft-blue/40">
                                     {section.title}
                                 </div>
                                 <ul className="space-y-0.5 mt-1">
@@ -137,19 +147,19 @@ export default function Sidebar({ mobileOpen = false, onClose = () => {} }) {
                                                     }}
                                                     className={({ isActive }) =>
                                                         [
-                                                            "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition",
+                                                            "flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm transition-colors duration-150",
                                                             item.soon
-                                                                ? "cursor-not-allowed text-slate-400 dark:text-slate-600"
+                                                                ? "cursor-not-allowed text-soft-blue/30"
                                                                 : isActive
-                                                                ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium"
-                                                                : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800",
+                                                                ? "bg-cyan/15 text-cyan font-medium"
+                                                                : "text-soft-blue/70 hover:text-white hover:bg-white/8",
                                                         ].join(" ")
                                                     }
                                                 >
                                                     <Icon size={16} />
                                                     <span className="flex-1">{item.label}</span>
                                                     {item.soon && (
-                                                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                                                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-white/5 text-soft-blue/40">
                                                             soon
                                                         </span>
                                                     )}
@@ -164,21 +174,28 @@ export default function Sidebar({ mobileOpen = false, onClose = () => {} }) {
                 </nav>
 
                 {/* User footer */}
-                <div className="border-t border-slate-200 dark:border-slate-800 p-3">
+                <div className="border-t border-white/10 p-3">
                     <div className="flex items-center gap-3 px-2 py-1.5">
-                        <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        <div className="w-8 h-8 rounded-full bg-dark-blue flex items-center justify-center text-xs font-semibold text-soft-blue">
                             {(user?.fullName || user?.username || "?")
                                 .charAt(0)
                                 .toUpperCase()}
                         </div>
                         <div className="min-w-0 flex-1">
-                            <div className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
+                            <div className="text-xs font-medium text-white truncate">
                                 {user?.fullName || user?.username}
                             </div>
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                            <div className="text-[10px] text-soft-blue/50 truncate">
                                 {user?.role}
                             </div>
                         </div>
+                        <button
+                            onClick={logout}
+                            title="Log out"
+                            className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-soft-blue/40 hover:text-error hover:bg-white/5 transition"
+                        >
+                            <LogOut size={14} />
+                        </button>
                     </div>
                 </div>
             </aside>
