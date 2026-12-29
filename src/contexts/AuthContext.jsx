@@ -19,6 +19,33 @@ function decodeJwt(token) {
     }
 }
 
+// Local admin on Android is the shop owner — grant all permissions.
+// Role-based access control on the mobile build is a separate feature to be
+// added when local user management exists.
+const LOCAL_ADMIN_PERMISSIONS = [
+    // Catalog
+    "Products.View", "Products.Create", "Products.Edit", "Products.Delete",
+    // Sales
+    "Sales.View", "Sales.Create", "Sales.Refund", "Sales.Delete",
+    // Purchases
+    "Purchases.View", "Purchases.Create", "Purchases.Edit", "Purchases.Delete",
+    // Inventory
+    "Inventory.View", "Inventory.Adjust",
+    // Customers
+    "Customers.View", "Customers.Create", "Customers.Edit", "Customers.Delete",
+    // Suppliers
+    "Suppliers.View", "Suppliers.Create", "Suppliers.Edit", "Suppliers.Delete",
+    // Reports
+    "Reports.View",
+    // Expenses
+    "Expenses.View", "Expenses.Create", "Expenses.Edit", "Expenses.Delete",
+    // Admin
+    "Backup.View",
+    "Audit.View",
+    "Users.View", "Users.Create", "Users.Edit", "Users.Delete",
+    "Settings.View", "Settings.Edit",
+];
+
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [permissions, setPermissions] = useState([]);
@@ -53,7 +80,7 @@ export function AuthProvider({ children }) {
     async function login(username, password) {
         // Use the offline database instead of the API
         const { loginOffline } = await import("../services/localAuth");
-        
+
         const data = await loginOffline(username, password);
         const token = data.token;
 
@@ -64,13 +91,12 @@ export function AuthProvider({ children }) {
         };
 
         authService.setSession(token, userInfo);
-        
-        // Give the user all permissions for now so the sidebar shows up
-        const fakePerms = ["Products.View", "Products.Create", "Sales.View", "Sales.Create", "Reports.View"];
-        localStorage.setItem("pos_permissions", JSON.stringify(fakePerms));
+
+        // Local admin gets full permission set (see LOCAL_ADMIN_PERMISSIONS).
+        localStorage.setItem("pos_permissions", JSON.stringify(LOCAL_ADMIN_PERMISSIONS));
 
         setUser(userInfo);
-        setPermissions(fakePerms);
+        setPermissions(LOCAL_ADMIN_PERMISSIONS);
 
         return userInfo;
     }

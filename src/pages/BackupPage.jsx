@@ -45,7 +45,7 @@ export default function BackupPage() {
             setInfo(data);
         } catch (err) {
             setError(
-                err?.response?.data?.message || "Could not load database info."
+                err?.response?.data?.message || err?.message || "Could not load database info."
             );
         } finally {
             setLoadingInfo(false);
@@ -63,14 +63,24 @@ export default function BackupPage() {
         try {
             const response = await backupService.download();
 
+            // Android path: share sheet already fired, response is { filename, data }.
+            if (response && typeof response === "object" && response.filename && !response.headers) {
+                setSuccess(
+                    `Backup ready: ${response.filename}. It was shared from your device — save it to Drive or email.`
+                );
+                setTimeout(() => setSuccess(""), 8000);
+                return;
+            }
+
+            // Windows path: axios response, trigger browser download.
             let filename = `pos-backup-${new Date()
                 .toISOString()
                 .replace(/[:.]/g, "-")
                 .slice(0, 19)}.db`;
 
             const disposition =
-                response.headers["content-disposition"] ||
-                response.headers["Content-Disposition"];
+                response.headers?.["content-disposition"] ||
+                response.headers?.["Content-Disposition"];
             if (disposition) {
                 const match = disposition.match(/filename="?([^"]+)"?/);
                 if (match && match[1]) filename = match[1];
@@ -89,7 +99,7 @@ export default function BackupPage() {
             setTimeout(() => setSuccess(""), 5000);
         } catch (err) {
             setError(
-                err?.response?.data?.message || "Backup download failed."
+                err?.response?.data?.message || err?.message || "Backup download failed."
             );
         } finally {
             setDownloading(false);
@@ -106,8 +116,9 @@ export default function BackupPage() {
             return;
         }
 
-        if (!file.name.toLowerCase().endsWith(".db")) {
-            setError("Please select a .db file.");
+        const lower = file.name.toLowerCase();
+        if (!lower.endsWith(".db") && !lower.endsWith(".json")) {
+            setError("Please select a .db (Windows) or .json (Android) backup file.");
             setSelectedFile(null);
             if (fileInputRef.current) fileInputRef.current.value = "";
             return;
@@ -136,7 +147,7 @@ export default function BackupPage() {
             if (data?.problems?.length) {
                 setError(`${data.message} ${data.problems.join(" ")}`);
             } else {
-                setError(data?.message || "Restore failed.");
+                setError(data?.message || err?.message || "Restore failed.");
             }
         } finally {
             setRestoring(false);
@@ -215,7 +226,7 @@ export default function BackupPage() {
                         <div>
                             <dt className="text-slate-500 dark:text-slate-400 text-xs">Size</dt>
                             <dd className="text-slate-900 dark:text-white mt-0.5">
-                                {formatBytes(info.sizeBytes)}
+                                {info.sizeBytes == null ? "—" : formatBytes(info.sizeBytes)}
                             </dd>
                         </div>
                         <div>
@@ -244,7 +255,7 @@ export default function BackupPage() {
                             Download Backup
                         </h3>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            Save a complete copy of the database to your computer.
+                            Save a complete copy of the database.
                         </p>
                     </div>
                 </div>
@@ -262,7 +273,7 @@ export default function BackupPage() {
                 </button>
 
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-3">
-                    Tip: store backups somewhere off this computer (USB drive, cloud storage).
+                    Tip: store backups somewhere off this device (USB drive, cloud storage).
                 </p>
             </section>
 
@@ -291,12 +302,12 @@ export default function BackupPage() {
 
                 <label className="block">
                     <span className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">
-                        Choose a backup file (.db)
+                        Choose a backup file (.db or .json)
                     </span>
                     <input
                         ref={fileInputRef}
                         type="file"
-                        accept=".db"
+                        accept=".db,.json"
                         onChange={handleFileSelect}
                         disabled={restoring}
                         className="block w-full text-sm text-slate-700 dark:text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-700 dark:file:text-slate-200 hover:file:bg-slate-200 dark:hover:file:bg-slate-700 file:cursor-pointer cursor-pointer"

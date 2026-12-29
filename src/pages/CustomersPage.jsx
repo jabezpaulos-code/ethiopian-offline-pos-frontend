@@ -3,7 +3,7 @@ import {
     Plus, Pencil, Trash2, Loader2, AlertCircle, CheckCircle2,
     Users, X, Search,
 } from "lucide-react";
-import { customersService } from "../services/customersService";
+import { store } from "../services/localStore"; // OFFLINE STORE
 import ConfirmDialog from "../components/ConfirmDialog";
 
 const emptyForm = {
@@ -34,10 +34,10 @@ export default function CustomersPage() {
         setLoading(true);
         setError("");
         try {
-            const data = await customersService.getAll();
+            const data = await store.getCustomers();
             setItems(data);
         } catch (err) {
-            setError(err?.response?.data?.message || "Could not load customers.");
+            setError(err?.message || "Could not load customers.");
         } finally {
             setLoading(false);
         }
@@ -78,20 +78,16 @@ export default function CustomersPage() {
                 isActive: form.isActive,
             };
             if (editing) {
-                await customersService.update(editing.id, payload);
+                await store.updateCustomer(editing.id, payload);
                 flash("Customer updated.");
             } else {
-                await customersService.create(payload);
+                await store.createCustomer(payload);
                 flash("Customer created.");
             }
             setModalOpen(false);
             await load();
         } catch (err) {
-            setFormError(
-                err?.response?.data?.message ||
-                err?.message ||
-                "Could not save customer."
-            );
+            setFormError(err?.message || "Could not save customer.");
         } finally {
             setSaving(false);
         }
@@ -101,15 +97,12 @@ export default function CustomersPage() {
         if (!deleteTarget) return;
         setDeleting(true);
         try {
-            await customersService.remove(deleteTarget.id);
+            await store.deleteCustomer(deleteTarget.id);
             setDeleteTarget(null);
-            flash("Customer deleted.");
+            flash("Customer deactivated.");
             await load();
         } catch (err) {
-            setError(
-                err?.response?.data?.message ||
-                "Could not delete customer."
-            );
+            setError(err?.message || "Could not delete customer.");
             setDeleteTarget(null);
         } finally {
             setDeleting(false);

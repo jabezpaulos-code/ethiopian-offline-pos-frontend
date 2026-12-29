@@ -16,9 +16,10 @@ const emptyForm = {
     barcode: "",
     purchasePrice: 0,
     sellingPrice: 0,
+    stock: 0,           // <-- NEW
     isActive: true,
-    categoryId: 1, 
-    unitId: 1,     
+    categoryId: 1,
+    unitId: 1,
     brandId: "",
 };
 
@@ -70,6 +71,7 @@ export default function ProductsPage() {
                 ...p,
                 purchasePrice: p.purchase_price,
                 sellingPrice: p.selling_price,
+                stock: p.stock,
                 category: p.category,
                 isActive: true
             })));
@@ -77,7 +79,7 @@ export default function ProductsPage() {
             setCategories(cats);
             setUnits([{ id: 1, name: "Piece", symbol: "pcs" }]);
             setBrands([]);
-            setInventoryMap({}); 
+            setInventoryMap({});
         } catch (err) {
             setError(err?.message || "Could not load local products.");
         } finally {
@@ -102,6 +104,7 @@ export default function ProductsPage() {
             barcode: item.barcode || "",
             purchasePrice: item.purchasePrice,
             sellingPrice: item.sellingPrice,
+            stock: item.stock ?? 0,   // <-- NEW
             isActive: true,
             categoryId: 1,
             unitId: 1,
@@ -122,6 +125,7 @@ export default function ProductsPage() {
             barcode: form.barcode.trim() || null,
             purchasePrice: Number(form.purchasePrice) || 0,
             sellingPrice: Number(form.sellingPrice) || 0,
+            stock: Number(form.stock) || 0,   // <-- NEW
         };
 
         try {
@@ -264,6 +268,7 @@ export default function ProductsPage() {
                                 <tr>
                                     <th className={T.th}>Name</th>
                                     <th className={T.th}>SKU</th>
+                                    <th className={T.thRight}>Stock</th>
                                     <th className={T.thRight}>Buy</th>
                                     <th className={T.thRight}>Sell</th>
                                     <th className={T.thRight}>Actions</th>
@@ -276,6 +281,9 @@ export default function ProductsPage() {
                                             {p.name}
                                         </td>
                                         <td className={T.tdMono}>{p.sku || "—"}</td>
+                                        <td className={T.tdRight + " font-medium"}>
+                                            {Number(p.stock ?? 0).toFixed(0)}
+                                        </td>
                                         <td className={T.tdRight + " text-slate-600 dark:text-slate-400"}>
                                             {fmtCurrency(p.purchasePrice)}
                                         </td>
@@ -370,7 +378,7 @@ export default function ProductsPage() {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-3 gap-4">
                                 <label className="block">
                                     <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                                         Purchase Price <span className="text-red-500">*</span>
@@ -395,6 +403,20 @@ export default function ProductsPage() {
                                         min="0"
                                         value={form.sellingPrice}
                                         onChange={(e) => setForm({ ...form, sellingPrice: e.target.value })}
+                                        required
+                                        className={inputCls}
+                                    />
+                                </label>
+                                <label className="block">
+                                    <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                                        Stock <span className="text-red-500">*</span>
+                                    </span>
+                                    <input
+                                        type="number"
+                                        step="1"
+                                        min="0"
+                                        value={form.stock}
+                                        onChange={(e) => setForm({ ...form, stock: e.target.value })}
                                         required
                                         className={inputCls}
                                     />
